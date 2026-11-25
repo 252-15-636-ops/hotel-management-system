@@ -1,0 +1,20 @@
+﻿# Build output
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+nbproject/
+
+# Local secrets and config (never commit credentials)
+db.properties
+*.local.properties
+
+# OS
+Thumbs.db
+.DS_Store
