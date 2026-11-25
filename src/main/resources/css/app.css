@@ -1,13 +1,99 @@
-/* Hotel Management System - base theme (light). Dark theme added in Phase 9. */
+/* Hotel Management System - light theme. Colours are named lookups so a dark theme can override them. */
 
 .root {
     -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 13px;
     -fx-background-color: #F4F6F9;
     -hms-primary: #1F4E79;
+    -hms-primary-hover: #183D5F;
+    -hms-accent: #2E86AB;
     -hms-success: #2E7D32;
     -hms-danger: #C62828;
+    -hms-warning: #B26A00;
     -hms-text: #1C2733;
     -hms-muted: #5B6B7A;
+    -hms-card: #FFFFFF;
+    -hms-border: #D9DEE5;
+    -hms-sidebar: #13283D;
+}
+
+/* ---- Shell ----------------------------------------------------------- */
+
+.top-bar {
+    -fx-background-color: -hms-card;
+    -fx-border-color: transparent transparent -hms-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.brand {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hms-primary;
+}
+
+.user-label {
+    -fx-text-fill: -hms-muted;
+}
+
+.sidebar {
+    -fx-background-color: -hms-sidebar;
+    -fx-min-width: 200px;
+    -fx-pref-width: 200px;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #D7E3EE;
+    -fx-alignment: CENTER-LEFT;
+    -fx-padding: 10 14 10 14;
+    -fx-background-radius: 6;
+}
+
+.nav-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+}
+
+.nav-button.nav-active {
+    -fx-background-color: -hms-accent;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.status-bar {
+    -fx-background-color: -hms-card;
+    -fx-border-color: -hms-border transparent transparent transparent;
+}
+
+.toast {
+    -fx-font-size: 13px;
+}
+
+.toast-ok {
+    -fx-text-fill: -hms-success;
+}
+
+.toast-error {
+    -fx-text-fill: -hms-danger;
+    -fx-font-weight: bold;
+}
+
+/* ---- Typography ------------------------------------------------------ */
+
+.page-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hms-text;
+    -fx-padding: 0 0 6 0;
+}
+
+.section-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hms-text;
+}
+
+.muted {
+    -fx-text-fill: -hms-muted;
 }
 
 .title-label {
@@ -17,7 +103,7 @@
 }
 
 .status-label {
-    -fx-font-size: 16px;
+    -fx-font-size: 14px;
     -fx-text-fill: -hms-muted;
 }
 
@@ -29,4 +115,98 @@
 .status-error {
     -fx-text-fill: -hms-danger;
     -fx-font-weight: bold;
+}
+
+/* ---- Buttons --------------------------------------------------------- */
+
+.btn {
+    -fx-background-color: #E9EEF4;
+    -fx-text-fill: -hms-text;
+    -fx-background-radius: 6;
+    -fx-padding: 7 14 7 14;
+    -fx-cursor: hand;
+}
+
+.btn:hover {
+    -fx-background-color: #DCE4ED;
+}
+
+.btn-primary {
+    -fx-background-color: -hms-primary;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.btn-primary:hover {
+    -fx-background-color: -hms-primary-hover;
+}
+
+.btn-danger {
+    -fx-background-color: -hms-danger;
+    -fx-text-fill: white;
+}
+
+.btn-ghost {
+    -fx-background-color: transparent;
+    -fx-text-fill: -hms-primary;
+    -fx-border-color: -hms-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.nav-button.btn {
+    -fx-background-radius: 6;
+}
+
+/* ---- Cards ----------------------------------------------------------- */
+
+.stat-card {
+    -fx-background-color: -hms-card;
+    -fx-background-radius: 10;
+    -fx-border-color: -hms-border;
+    -fx-border-radius: 10;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(19, 40, 61, 0.06), 8, 0, 0, 2);
+}
+
+.card-title {
+    -fx-text-fill: -hms-muted;
+    -fx-font-size: 12px;
+}
+
+.card-value {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hms-text;
+}
+
+.detail-text {
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 12px;
+}
+
+/* ---- Login ----------------------------------------------------------- */
+
+.login-root {
+    -fx-background-color: linear-gradient(to bottom right, #13283D, #2E86AB);
+}
+
+.login-card {
+    -fx-background-color: -hms-card;
+    -fx-background-radius: 14;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 24, 0, 0, 6);
+}
+
+.login-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hms-primary;
+}
+
+/* ---- Tables ---------------------------------------------------------- */
+
+.table-view {
+    -fx-background-color: -hms-card;
+    -fx-border-color: -hms-border;
+    -fx-border-radius: 6;
 }
