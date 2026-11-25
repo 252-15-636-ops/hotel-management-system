@@ -57,6 +57,18 @@ public final class GuestService {
         });
     }
 
+    /** A guest's stays and unpaid balance (FR-04: guest history and outstanding balances). */
+    public record History(List<com.hotelmanagement.model.operations.Reservation> stays,
+                          com.hotelmanagement.model.value.Money outstanding) {
+    }
+
+    public History history(long guestId) throws HotelException {
+        auth.require(Permission.GUEST_VIEW);
+        return Database.read(c -> new History(
+                new com.hotelmanagement.repository.ReservationRepository().findByGuest(c, guestId),
+                guests.outstandingBalance(c, guestId)));
+    }
+
     /** Refuses deletion-like actions while the guest owes money (Phase 1, FR-04). */
     public void requireNoOpenBalance(long guestId) throws HotelException {
         boolean owing = Database.read(c -> guests.hasOpenBalance(c, guestId));

@@ -4,7 +4,7 @@ Written for: OOP Lab evaluators.
 
 **Run:** `mvn -B test` on Windows 11, JDK 21.0.13, MySQL 8.4.0 on localhost, with the demo database loaded from `database/01` to `03`.
 
-**Result:** 69 tests, 0 failures, 0 errors, 0 skipped. BUILD SUCCESS.
+**Result:** 73 tests, 0 failures, 0 errors, 0 skipped. BUILD SUCCESS. (Four database error-handling tests were added after the first run.)
 
 | Test class | Type | Tests | Result |
 |------------|------|------:|--------|
@@ -107,7 +107,7 @@ Format: Test ID, scenario, input, expected output, actual output, status.
 
 Custom exceptions covered by at least one automated test: `RoomNotAvailableException` (CC-01), `InvalidReservationException` (UT-21, UT-22), `PaymentFailedException` (UT-10, UT-16, WF-04), `AuthenticationException` (IT-02, IT-04), `AuthorizationException` (IT-06, WF-05), `InvalidRoomStatusTransitionException` (UT-06), `InsufficientStockException` (UT-23), `ValidationException` (UT-07, WF-06).
 
-Not yet covered by an automated test: `DatabaseOperationException`. It is raised by `Database.transact` when SQL fails, and the code path is simple, but no test forces a SQL failure to check the message. This is a gap to close.
+`DatabaseOperationException` is covered by `DatabaseOperationTest`: SQL error codes map to plain messages, internal SQL text is not shown, and a failed transaction is rolled back.
 
 ## Performance evaluation
 

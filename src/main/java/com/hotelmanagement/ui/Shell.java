@@ -54,6 +54,7 @@ public final class Shell extends BorderPane {
     private final StackPane content = new StackPane();
     private final Label toast = new Label();
     private final Label clock = new Label();
+    private final Button themeButton = Ui.button("Dark mode", this::toggleTheme, "btn-ghost");
     private final List<Button> navButtons = new ArrayList<>();
     private Timeline idleWatch;
 
@@ -94,13 +95,29 @@ public final class Shell extends BorderPane {
         LoginScreen.show(stage);
     }
 
+    /** Switches between the light and dark stylesheets for this window. */
+    private void toggleTheme() {
+        var scene = getScene();
+        if (scene == null) {
+            return;
+        }
+        String dark = Shell.class.getResource("/css/dark.css").toExternalForm();
+        if (scene.getStylesheets().contains(dark)) {
+            scene.getStylesheets().remove(dark);
+            themeButton.setText("Dark mode");
+        } else {
+            scene.getStylesheets().add(dark);
+            themeButton.setText("Light mode");
+        }
+    }
+
     private HBox buildTopBar() {
         Label title = new Label("Hotel Management System");
         title.getStyleClass().add("brand");
         Label user = new Label(session.getUser().getFullName() + "  ·  " + session.getUser().getRole().getDisplayName());
         user.getStyleClass().add("user-label");
         Button logout = Ui.button("Sign out", this::signOut, "btn-ghost");
-        HBox bar = new HBox(16, title, Ui.spacer(), clock, user, logout);
+        HBox bar = new HBox(16, title, Ui.spacer(), clock, themeButton, user, logout);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(12, 20, 12, 20));
         bar.getStyleClass().add("top-bar");

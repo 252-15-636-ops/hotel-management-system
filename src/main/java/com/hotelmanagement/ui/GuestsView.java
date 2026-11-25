@@ -37,8 +37,30 @@ public final class GuestsView extends VBox {
             bar.getChildren().addAll(Ui.button("Register guest", this::register, "btn-primary"),
                     Ui.button("Edit selected", this::edit));
         }
+        bar.getChildren().add(Ui.button("History and balance", this::history));
         getChildren().addAll(Ui.heading("Guests"), bar, table);
         refresh();
+    }
+
+    private void history() {
+        Guest selected = table.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            Ui.info("Select a guest first");
+            return;
+        }
+        Ui.async(() -> AppServices.get().guests.history(selected.getId()), h -> {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Outstanding balance: ").append(h.outstanding().format()).append("\n\n");
+            if (h.stays().isEmpty()) {
+                sb.append("No stays on record.");
+            }
+            for (var r : h.stays()) {
+                sb.append(r.getConfirmationNumber()).append("  ")
+                        .append(r.getStay().getStart()).append(" to ").append(r.getStay().getEnd())
+                        .append("  ").append(r.getStatus()).append('\n');
+            }
+            Ui.info(selected.getFullName() + "\n" + sb);
+        });
     }
 
     public void refresh() {

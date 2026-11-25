@@ -70,6 +70,13 @@ public final class DashboardView extends VBox {
         Ui.async(() -> AppServices.get().reports.dashboard(), snap -> {
             cards.getChildren().clear();
             Map<RoomStatus, Integer> r = snap.roomCounts();
+            VBox lowStock = card("Low-stock items", "—");
+            if (AppServices.get().auth.can(com.hotelmanagement.model.Permission.INVENTORY_MANAGE)) {
+                Ui.async(() -> AppServices.get().inventory.items(true), items -> {
+                    ((Label) lowStock.getChildren().get(1)).setText(String.valueOf(items.size()));
+                });
+                cards.getChildren().add(lowStock);
+            }
             cards.getChildren().addAll(
                     card("Available rooms", String.valueOf(r.getOrDefault(RoomStatus.AVAILABLE, 0))),
                     card("Occupied rooms", String.valueOf(r.getOrDefault(RoomStatus.OCCUPIED, 0))),

@@ -1,0 +1,90 @@
+/* Dark theme. Loaded after app.css and removed to return to light. Overrides the named colour tokens. */
+
+.root {
+    -fx-background-color: #0F1B27;
+    -hms-card: #172636;
+    -hms-text: #E7EEF5;
+    -hms-muted: #9AB0C4;
+    -hms-border: #2A3E52;
+    -hms-primary: #7FB6E0;
+    -hms-primary-hover: #9CC8EA;
+    -hms-sidebar: #0A1620;
+    -hms-success: #7BD389;
+    -hms-danger: #FF8A80;
+}
+
+.label {
+    -fx-text-fill: -hms-text;
+}
+
+.btn {
+    -fx-background-color: #22384E;
+    -fx-text-fill: -hms-text;
+}
+
+.btn:hover {
+    -fx-background-color: #2C4A66;
+}
+
+.btn-primary {
+    -fx-background-color: #2E86AB;
+    -fx-text-fill: white;
+}
+
+.btn-ghost {
+    -fx-background-color: transparent;
+    -fx-text-fill: -hms-primary;
+}
+
+.table-view .column-header, .table-view .column-header-background {
+    -fx-background-color: #1F3347;
+}
+
+.table-row-cell {
+    -fx-background-color: #172636;
+}
+
+.table-cell {
+    -fx-text-fill: -hms-text;
+}
+
+.text-field, .combo-box-base, .text-area, .spinner, .date-picker .text-field {
+    -fx-background-color: #22384E;
+    -fx-text-fill: -hms-text;
+    -fx-prompt-text-fill: -hms-muted;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: #172636;
+}
+
+.tab-label {
+    -fx-text-fill: -hms-text;
+}
+
+.login-card {
+    -fx-background-color: #172636;
+}
+
+.login-root {
+    -fx-background-color: linear-gradient(to bottom right, #0A1620, #1E5A78);
+}
+
+.top-bar, .status-bar {
+    -fx-background-color: #172636;
+}
+
+.stat-card {
+    -fx-background-color: #172636;
+    -fx-border-color: #2A3E52;
+}
+
+.detail-text {
+    -fx-control-inner-background: #172636;
+    -fx-text-fill: -hms-text;
+}
+
+.table-view {
+    -fx-background-color: #172636;
+    -fx-border-color: #2A3E52;
+}

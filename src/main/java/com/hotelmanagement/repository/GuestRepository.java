@@ -84,6 +84,18 @@ public final class GuestRepository {
         }
     }
 
+    /** Sum of unpaid balances on open invoices for this guest. */
+    public com.hotelmanagement.model.value.Money outstandingBalance(Connection c, long guestId) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT COALESCE(SUM(balance_due), 0) FROM invoices WHERE guest_id = ? AND status IN ('OPEN','PARTIALLY_PAID')")) {
+            ps.setLong(1, guestId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return com.hotelmanagement.model.value.Money.of(rs.getBigDecimal(1));
+            }
+        }
+    }
+
     private void bind(PreparedStatement ps, Guest g) throws SQLException {
         ps.setString(1, g.getFullName());
         ps.setString(2, g.getPhone());
