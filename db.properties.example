@@ -1,0 +1,5 @@
+# Copy this file to %USERPROFILE%\.hotel-management\db.properties and fill in real values.
+# Never commit the real file. See database/README.md.
+db.url=jdbc:mysql://localhost:3306/hotel_management?sslMode=REQUIRED&serverTimezone=UTC
+db.user=hms_app
+db.password=change-me

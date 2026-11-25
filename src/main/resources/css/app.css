@@ -1,0 +1,32 @@
+/* Hotel Management System - base theme (light). Dark theme added in Phase 9. */
+
+.root {
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-background-color: #F4F6F9;
+    -hms-primary: #1F4E79;
+    -hms-success: #2E7D32;
+    -hms-danger: #C62828;
+    -hms-text: #1C2733;
+    -hms-muted: #5B6B7A;
+}
+
+.title-label {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hms-primary;
+}
+
+.status-label {
+    -fx-font-size: 16px;
+    -fx-text-fill: -hms-muted;
+}
+
+.status-ok {
+    -fx-text-fill: -hms-success;
+    -fx-font-weight: bold;
+}
+
+.status-error {
+    -fx-text-fill: -hms-danger;
+    -fx-font-weight: bold;
+}
