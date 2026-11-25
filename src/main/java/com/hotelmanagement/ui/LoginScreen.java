@@ -54,6 +54,7 @@ public final class LoginScreen {
                         Scene scene = new Scene(shell, 1280, 800);
                         scene.getStylesheets().add(LoginScreen.class.getResource("/css/app.css").toExternalForm());
                         stage.setScene(scene);
+                        stage.setTitle("Hotel Management System - " + session.getUser().getFullName());
                     },
                     failure -> {
                         login.setDisable(false);
