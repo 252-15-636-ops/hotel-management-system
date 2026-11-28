@@ -5,19 +5,25 @@ import com.hotelmanagement.model.room.Room;
 import com.hotelmanagement.model.room.RoomCategory;
 import com.hotelmanagement.model.room.RoomStatus;
 import com.hotelmanagement.service.AppServices;
+import javafx.collections.FXCollections;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 
+import java.io.File;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.util.List;
 
-/** Room catalogue: add, edit, deactivate, and change status within the allowed transitions (FR-03). */
+/** Room catalogue: add, edit, amenities, photos, deactivate, and status changes (FR-03). */
 public final class RoomsView extends VBox {
 
     private final Shell shell;
@@ -32,21 +38,26 @@ public final class RoomsView extends VBox {
         boolean canStatus = AppServices.get().auth.can(Permission.ROOM_STATUS_UPDATE);
 
         table.getColumns().addAll(
-                Ui.col("Room", Room::getRoomNumber, 90),
+                Ui.col("Room", Room::getRoomNumber, 80),
                 Ui.col("Floor", Room::getFloor, 60),
-                Ui.col("Category", r -> r.getCategory().getDisplayName(), 140),
-                Ui.col("Beds", Room::getBedConfiguration, 140),
+                Ui.col("Category", r -> r.getCategory().getDisplayName(), 130),
+                Ui.col("Beds", Room::getBedConfiguration, 130),
                 Ui.col("Guests", Room::getCapacity, 70),
                 Ui.col("Price / night", r -> r.getPricePerNight().format(), 110),
                 Ui.col("Status", Room::getStatus, 110),
+                Ui.col("Amenities", r -> String.join(", ", r.getAmenities()), 260),
                 Ui.col("Active", r -> r.isActive() ? "Yes" : "No", 70));
 
         search.textProperty().addListener((o, a, b) -> applyFilter());
 
-        javafx.scene.layout.HBox bar = Ui.toolbar(search, Ui.spacer());
+        HBox bar = Ui.toolbar(search, Ui.spacer());
         if (canManage) {
             bar.getChildren().addAll(Ui.button("Add room", this::addRoom, "btn-primary"),
-                    Ui.button("Edit selected", this::editRoom));
+                    Ui.button("Edit selected", this::editRoom),
+                    Ui.button("Add photo", this::addPhoto),
+                    Ui.button("View photos", this::viewPhotos));
+        } else {
+            bar.getChildren().add(Ui.button("View photos", this::viewPhotos));
         }
         if (canStatus) {
             bar.getChildren().add(Ui.button("Change status", this::changeStatus));
@@ -70,10 +81,22 @@ public final class RoomsView extends VBox {
                 .toList());
     }
 
+    private Room selectedRoom() {
+        Room room = table.getSelectionModel().getSelectedItem();
+        if (room == null) {
+            Ui.info("Select a room first");
+        }
+        return room;
+    }
+
+    private static String amenityText(List<String> names) {
+        return String.join(", ", names);
+    }
+
     private void addRoom() {
         GridPane g = Ui.form();
         TextField number = new TextField();
-        ComboBox<RoomCategory> category = new ComboBox<>(javafx.collections.FXCollections.observableArrayList(RoomCategory.values()));
+        ComboBox<RoomCategory> category = new ComboBox<>(FXCollections.observableArrayList(RoomCategory.values()));
         category.getSelectionModel().select(RoomCategory.STANDARD);
         Spinner<Integer> floor = new Spinner<>(0, 60, 1);
         Spinner<Integer> capacity = new Spinner<>(1, 10, 2);
@@ -81,17 +104,19 @@ public final class RoomsView extends VBox {
         TextField beds = new TextField();
         beds.setPromptText("Leave empty for the category default");
         TextField description = new TextField();
+        TextField amenities = new TextField();
+        amenities.setPromptText("Comma separated, for example: Wi-Fi, Mini bar, Balcony");
         int row = 0;
-        g.addRow(row++, new javafx.scene.control.Label("Room number"), number);
-        g.addRow(row++, new javafx.scene.control.Label("Category"), category);
-        g.addRow(row++, new javafx.scene.control.Label("Floor"), floor);
-        g.addRow(row++, new javafx.scene.control.Label("Guests"), capacity);
-        g.addRow(row++, new javafx.scene.control.Label("Price per night"), price);
-        g.addRow(row++, new javafx.scene.control.Label("Beds"), beds);
-        g.addRow(row, new javafx.scene.control.Label("Description"), description);
+        g.addRow(row++, new Label("Room number"), number);
+        g.addRow(row++, new Label("Category"), category);
+        g.addRow(row++, new Label("Floor"), floor);
+        g.addRow(row++, new Label("Guests"), capacity);
+        g.addRow(row++, new Label("Price per night"), price);
+        g.addRow(row++, new Label("Beds"), beds);
+        g.addRow(row++, new Label("Amenities"), amenities);
+        g.addRow(row, new Label("Description"), description);
 
-        var dialog = Ui.dialog("Add room", g);
-        dialog.showAndWait().filter(ok -> ok).ifPresent(ok -> {
+        Ui.dialog("Add room", g).showAndWait().filter(ok -> ok).ifPresent(ok -> {
             String num = number.getText().trim();
             BigDecimal p;
             try {
@@ -103,7 +128,8 @@ public final class RoomsView extends VBox {
             int fl = floor.getValue();
             int cap = capacity.getValue();
             RoomCategory cat = category.getValue();
-            Ui.async(() -> AppServices.get().rooms.add(num, cat, fl, p, cap, beds.getText(), description.getText()),
+            List<String> names = List.of(amenities.getText().split(","));
+            Ui.async(() -> AppServices.get().rooms.add(num, cat, fl, p, cap, beds.getText(), description.getText(), names),
                     r -> {
                         shell.toast("Room " + r.getRoomNumber() + " added", false);
                         refresh();
@@ -112,9 +138,8 @@ public final class RoomsView extends VBox {
     }
 
     private void editRoom() {
-        Room room = table.getSelectionModel().getSelectedItem();
+        Room room = selectedRoom();
         if (room == null) {
-            Ui.info("Select a room first");
             return;
         }
         GridPane g = Ui.form();
@@ -122,13 +147,16 @@ public final class RoomsView extends VBox {
         Spinner<Integer> capacity = new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 10, room.getCapacity()));
         TextField beds = new TextField(room.getBedConfiguration());
         TextField description = new TextField(room.getDescription() == null ? "" : room.getDescription());
+        TextField amenities = new TextField(amenityText(room.getAmenities()));
+        amenities.setPromptText("Comma separated, for example: Wi-Fi, Mini bar, Balcony");
         CheckBox active = new CheckBox("Room is in use (uncheck to deactivate)");
         active.setSelected(room.isActive());
-        g.addRow(0, new javafx.scene.control.Label("Price per night"), price);
-        g.addRow(1, new javafx.scene.control.Label("Guests"), capacity);
-        g.addRow(2, new javafx.scene.control.Label("Beds"), beds);
-        g.addRow(3, new javafx.scene.control.Label("Description"), description);
-        g.add(active, 1, 4);
+        g.addRow(0, new Label("Price per night"), price);
+        g.addRow(1, new Label("Guests"), capacity);
+        g.addRow(2, new Label("Beds"), beds);
+        g.addRow(3, new Label("Description"), description);
+        g.addRow(4, new Label("Amenities"), amenities);
+        g.add(active, 1, 5);
 
         Ui.dialog("Edit room " + room.getRoomNumber(), g).showAndWait().filter(ok -> ok).ifPresent(ok -> {
             BigDecimal p;
@@ -138,9 +166,10 @@ public final class RoomsView extends VBox {
                 Ui.error("Price must be a number");
                 return;
             }
+            List<String> names = List.of(amenities.getText().split(","));
             Ui.async(() -> {
                 AppServices.get().rooms.update(room.getId(), p, capacity.getValue(), beds.getText(),
-                        description.getText(), active.isSelected());
+                        description.getText(), active.isSelected(), names);
                 return null;
             }, r -> {
                 shell.toast("Room " + room.getRoomNumber() + " saved", false);
@@ -149,16 +178,54 @@ public final class RoomsView extends VBox {
         });
     }
 
-    private void changeStatus() {
-        Room room = table.getSelectionModel().getSelectedItem();
+    private void addPhoto() {
+        Room room = selectedRoom();
         if (room == null) {
-            Ui.info("Select a room first");
             return;
         }
-        ComboBox<RoomStatus> status = new ComboBox<>(javafx.collections.FXCollections.observableArrayList(RoomStatus.values()));
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Choose a photo for room " + room.getRoomNumber());
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Photos", "*.jpg", "*.jpeg", "*.png"));
+        File file = chooser.showOpenDialog(getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        Path source = file.toPath();
+        Ui.async(() -> AppServices.get().rooms.addPhoto(room.getId(), source, file.getName()), p -> {
+            shell.toast("Photo added to room " + room.getRoomNumber(), false);
+        });
+    }
+
+    private void viewPhotos() {
+        Room room = selectedRoom();
+        if (room == null) {
+            return;
+        }
+        Ui.async(() -> AppServices.get().rooms.photos(room.getId()), (List<Path> photos) -> {
+            if (photos.isEmpty()) {
+                Ui.info("Room " + room.getRoomNumber() + " has no photos yet");
+                return;
+            }
+            Path first = photos.get(0);
+            try {
+                java.awt.Desktop.getDesktop().open(first.toFile());
+                shell.toast(photos.size() + " photo(s) for room " + room.getRoomNumber()
+                        + ". Opened the first one.", false);
+            } catch (Exception e) {
+                Ui.info("Photos saved at: " + first.toAbsolutePath());
+            }
+        });
+    }
+
+    private void changeStatus() {
+        Room room = selectedRoom();
+        if (room == null) {
+            return;
+        }
+        ComboBox<RoomStatus> status = new ComboBox<>(FXCollections.observableArrayList(RoomStatus.values()));
         status.setValue(room.getStatus());
         GridPane g = Ui.form();
-        g.addRow(0, new javafx.scene.control.Label("New status"), status);
+        g.addRow(0, new Label("New status"), status);
         g.addRow(1, Ui.muted("Current: " + room.getStatus() + ". Allowed next: " + room.getStatus().allowedTransitions()));
         Ui.dialog("Change status of room " + room.getRoomNumber(), g).showAndWait().filter(ok -> ok).ifPresent(ok -> {
             RoomStatus next = status.getValue();

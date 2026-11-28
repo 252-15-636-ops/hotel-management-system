@@ -182,6 +182,82 @@ public final class RoomRepository {
         return counts;
     }
 
+    /** Fills in the amenities of each room with one query. */
+    public void attachAmenities(Connection c, List<Room> rooms) throws SQLException {
+        Map<Long, List<String>> byRoom = new java.util.HashMap<>();
+        try (PreparedStatement ps = c.prepareStatement("""
+                SELECT m.room_id, a.name FROM room_amenity_map m JOIN room_amenities a ON a.id = m.amenity_id
+                 ORDER BY a.name
+                """); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                byRoom.computeIfAbsent(rs.getLong(1), k -> new ArrayList<>()).add(rs.getString(2));
+            }
+        }
+        for (Room room : rooms) {
+            room.setAmenities(byRoom.getOrDefault(room.getId(), List.of()));
+        }
+    }
+
+    /** Replaces a room's amenities. Unknown names are added to the catalogue first. */
+    public void saveAmenities(Connection c, long roomId, List<String> names) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM room_amenity_map WHERE room_id = ?")) {
+            ps.setLong(1, roomId);
+            ps.executeUpdate();
+        }
+        for (String name : names) {
+            try (PreparedStatement ps = c.prepareStatement("INSERT IGNORE INTO room_amenities (name) VALUES (?)")) {
+                ps.setString(1, name);
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = c.prepareStatement("""
+                    INSERT IGNORE INTO room_amenity_map (room_id, amenity_id)
+                    SELECT ?, id FROM room_amenities WHERE name = ?
+                    """)) {
+                ps.setLong(1, roomId);
+                ps.setString(2, name);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    /** Names in the amenity catalogue, for suggestions. */
+    public List<String> amenityCatalogue(Connection c) throws SQLException {
+        List<String> names = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement("SELECT name FROM room_amenities ORDER BY name");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                names.add(rs.getString(1));
+            }
+        }
+        return names;
+    }
+
+    public void insertImage(Connection c, long roomId, String filePath, String caption) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO room_images (room_id, file_path, caption, sort_order) "
+                        + "VALUES (?, ?, ?, (SELECT COALESCE(MAX(i.sort_order), 0) + 1 FROM room_images i WHERE i.room_id = ?))")) {
+            ps.setLong(1, roomId);
+            ps.setString(2, filePath);
+            ps.setString(3, caption);
+            ps.setLong(4, roomId);
+            ps.executeUpdate();
+        }
+    }
+
+    public List<String> imagePaths(Connection c, long roomId) throws SQLException {
+        List<String> paths = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT file_path FROM room_images WHERE room_id = ? ORDER BY sort_order")) {
+            ps.setLong(1, roomId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    paths.add(rs.getString(1));
+                }
+            }
+        }
+        return paths;
+    }
+
     private List<Room> query(Connection c, String sql, Object... params) throws SQLException, ValidationException {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             for (int i = 0; i < params.length; i++) {

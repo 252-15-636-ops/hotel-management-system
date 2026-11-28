@@ -27,6 +27,7 @@ public final class AppServices {
     public final UserAdminService users = new UserAdminService(hasher, auth, audit);
     public final SettingsService settings = new SettingsService(auth, audit);
     public final ReportService reports = new ReportService(auth, audit);
+    public final RoleAdminService roleAdmin = new RoleAdminService(auth, audit);
 
     private AppServices() {
     }

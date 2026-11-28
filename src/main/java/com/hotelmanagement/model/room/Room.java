@@ -20,6 +20,7 @@ public abstract class Room extends BaseEntity {
     private RoomStatus status = RoomStatus.AVAILABLE;
     private boolean active = true;
     private String description;
+    private java.util.List<String> amenities = new java.util.ArrayList<>();
 
     protected Room(String roomNumber, int floor, Money pricePerNight) throws ValidationException {
         setRoomNumber(roomNumber);
@@ -120,6 +121,15 @@ public abstract class Room extends BaseEntity {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    /** Amenity names such as "Wi-Fi" and "Mini bar". Read-only for callers; use setAmenities. */
+    public java.util.List<String> getAmenities() {
+        return java.util.Collections.unmodifiableList(amenities);
+    }
+
+    public void setAmenities(java.util.List<String> names) {
+        this.amenities = new java.util.ArrayList<>(names);
     }
 
     public String getDescription() {

@@ -62,6 +62,9 @@ public final class AdminView extends VBox {
         if (auth.can(Permission.USER_MANAGE)) {
             tabs.getTabs().add(usersTab());
         }
+        if (auth.can(Permission.USER_MANAGE)) {
+            tabs.getTabs().add(rolesTab());
+        }
         if (auth.can(Permission.SETTINGS_VIEW)) {
             tabs.getTabs().add(settingsTab());
         }
@@ -99,6 +102,83 @@ public final class AdminView extends VBox {
         Tab tab = new Tab("Users and roles", box);
         tab.setClosable(false);
         return tab;
+    }
+
+    /** One row of the permission grid: a permission and whether the selected role holds it. */
+    public static final class PermRow {
+        private final Permission permission;
+        private final javafx.beans.property.SimpleBooleanProperty granted;
+
+        PermRow(Permission permission, boolean granted) {
+            this.permission = permission;
+            this.granted = new javafx.beans.property.SimpleBooleanProperty(granted);
+        }
+
+        public String name() {
+            return permission.name();
+        }
+
+        public javafx.beans.property.SimpleBooleanProperty grantedProperty() {
+            return granted;
+        }
+    }
+
+    private Tab rolesTab() {
+        TableView<PermRow> grid = new TableView<>();
+        grid.setEditable(true);
+        grid.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        javafx.scene.control.TableColumn<PermRow, String> nameCol = new javafx.scene.control.TableColumn<>("Permission");
+        nameCol.setCellValueFactory(c -> new javafx.beans.property.SimpleStringProperty(c.getValue().name()));
+        nameCol.setPrefWidth(320);
+        javafx.scene.control.TableColumn<PermRow, Boolean> grantCol = new javafx.scene.control.TableColumn<>("Granted");
+        grantCol.setCellValueFactory(c -> c.getValue().grantedProperty());
+        grantCol.setCellFactory(javafx.scene.control.cell.CheckBoxTableCell.forTableColumn(grantCol));
+        grantCol.setEditable(true);
+        grid.getColumns().addAll(nameCol, grantCol);
+        grid.setPlaceholder(new Label("Choose a role"));
+
+        ComboBox<Role> role = new ComboBox<>(FXCollections.observableArrayList(Role.values()));
+        role.setPromptText("Choose a role");
+        role.setOnAction(e -> loadRole(role.getValue(), grid));
+        javafx.scene.control.Button save = Ui.button("Save permissions", () -> savePermissions(role.getValue(), grid), "btn-primary");
+
+        VBox box = new VBox(10, Ui.toolbar(new Label("Role"), role, Ui.spacer(), save),
+                Ui.muted("Changes apply the next time each user signs in. The administrator must keep user management."),
+                grid);
+        VBox.setVgrow(grid, javafx.scene.layout.Priority.ALWAYS);
+        Tab tab = new Tab("Role permissions", box);
+        tab.setClosable(false);
+        return tab;
+    }
+
+    private void loadRole(Role role, TableView<PermRow> grid) {
+        if (role == null) {
+            return;
+        }
+        Ui.async(() -> AppServices.get().roleAdmin.granted(role), (java.util.Set<Permission> granted) -> {
+            grid.getItems().setAll(java.util.Arrays.stream(Permission.values())
+                    .map(p -> new PermRow(p, granted.contains(p))).toList());
+        });
+    }
+
+    private void savePermissions(Role role, TableView<PermRow> grid) {
+        if (role == null) {
+            Ui.info("Choose a role first");
+            return;
+        }
+        java.util.Set<Permission> chosen = java.util.EnumSet.noneOf(Permission.class);
+        for (PermRow row : grid.getItems()) {
+            if (row.grantedProperty().get()) {
+                chosen.add(Permission.valueOf(row.name()));
+            }
+        }
+        if (!Ui.confirm("Save " + chosen.size() + " permissions for " + role.getDisplayName() + "?")) {
+            return;
+        }
+        Ui.async(() -> {
+            AppServices.get().roleAdmin.save(role, chosen);
+            return null;
+        }, x -> shell.toast("Permissions saved for " + role.getDisplayName(), false));
     }
 
     private Tab settingsTab() {
