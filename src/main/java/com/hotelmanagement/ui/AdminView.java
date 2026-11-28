@@ -140,6 +140,8 @@ public final class AdminView extends VBox {
         ComboBox<Role> role = new ComboBox<>(FXCollections.observableArrayList(Role.values()));
         role.setPromptText("Choose a role");
         role.setOnAction(e -> loadRole(role.getValue(), grid));
+        role.setValue(Role.MANAGER);
+        loadRole(Role.MANAGER, grid);
         javafx.scene.control.Button save = Ui.button("Save permissions", () -> savePermissions(role.getValue(), grid), "btn-primary");
 
         VBox box = new VBox(10, Ui.toolbar(new Label("Role"), role, Ui.spacer(), save),
