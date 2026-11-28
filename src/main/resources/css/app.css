@@ -203,6 +203,28 @@
     -fx-text-fill: -hms-primary;
 }
 
+/* ---- Show/hide password ---------------------------------------------- */
+
+.reveal-button {
+    -fx-background-color: transparent;
+    -fx-padding: 4 8 4 8;
+    -fx-cursor: hand;
+}
+
+.reveal-button:hover {
+    -fx-background-color: rgba(31, 78, 121, 0.10);
+}
+
+.eye-icon {
+    -fx-fill: -hms-muted;
+    -fx-scale-x: 0.9;
+    -fx-scale-y: 0.9;
+}
+
+.reveal-button:selected .eye-icon {
+    -fx-fill: -hms-primary;
+}
+
 /* ---- Tables ---------------------------------------------------------- */
 
 .table-view {

@@ -4,8 +4,14 @@ import com.hotelmanagement.exception.HotelException;
 import com.hotelmanagement.security.Session;
 import com.hotelmanagement.service.AppServices;
 import com.hotelmanagement.thread.TaskRunner;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.StackPane;
+import javafx.scene.shape.SVGPath;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -71,7 +77,37 @@ public final class LoginScreen {
         user.setOnAction(e -> pass.requestFocus());
         pass.setOnAction(e -> attempt.run());
 
-        VBox card = new VBox(12, title, subtitle, user, pass, login, error);
+        // Show/hide password: a plain text field kept in step with the password field.
+        TextField passVisible = new TextField();
+        passVisible.setPromptText("Password");
+        passVisible.setManaged(false);
+        passVisible.setVisible(false);
+        passVisible.setOnAction(e -> attempt.run());
+        Bindings.bindBidirectional(pass.textProperty(), passVisible.textProperty());
+        pass.setStyle("-fx-padding: 6 44 6 8;");
+        passVisible.setStyle("-fx-padding: 6 44 6 8;");
+
+        SVGPath eye = new SVGPath();
+        eye.setContent("M12 5C7 5 2.73 8.11 1 12c1.73 3.89 6 7 11 7s9.27-3.11 11-7c-1.73-3.89-6-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z");
+        eye.getStyleClass().add("eye-icon");
+        ToggleButton reveal = new ToggleButton();
+        reveal.setGraphic(eye);
+        reveal.getStyleClass().add("reveal-button");
+        Tooltip tip = new Tooltip("Show password");
+        reveal.setTooltip(tip);
+        reveal.selectedProperty().addListener((o, was, show) -> {
+            pass.setVisible(!show);
+            pass.setManaged(!show);
+            passVisible.setVisible(show);
+            passVisible.setManaged(show);
+            tip.setText(show ? "Hide password" : "Show password");
+            (show ? passVisible : pass).requestFocus();
+        });
+        StackPane passRow = new StackPane(pass, passVisible, reveal);
+        StackPane.setAlignment(reveal, Pos.CENTER_RIGHT);
+        StackPane.setMargin(reveal, new Insets(0, 4, 0, 0));
+
+        VBox card = new VBox(12, title, subtitle, user, passRow, login, error);
         card.setPadding(new Insets(32));
         card.setMaxWidth(380);
         card.getStyleClass().add("login-card");
