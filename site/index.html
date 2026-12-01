@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotel Management System</title>
+<style>
+  :root { --brand: #1F4E79; --ink: #1C2733; --muted: #5B6B7A; --bg: #F4F6F9; --card: #FFFFFF; --line: #D9DEE5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "Segoe UI", Arial, sans-serif;
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  header { background: linear-gradient(135deg, #13283D, #2E86AB); color: #fff; padding: 64px 16px; }
+  header .wrap, main { max-width: 960px; margin: 0 auto; }
+  h1 { margin: 0 0 12px; font-size: 40px; }
+  header p { margin: 0; font-size: 18px; opacity: .92; }
+  main { padding: 40px 0 64px; }
+  h2 { color: var(--brand); font-size: 24px; margin: 40px 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .card h3 { margin: 0 0 8px; font-size: 18px; color: var(--brand); }
+  .card p { margin: 0; color: var(--muted); }
+  .stats { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; min-width: 150px; flex: 1 1 150px; }
+  .stat b { display: block; font-size: 28px; color: var(--brand); }
+  .stat span { color: var(--muted); font-size: 14px; }
+  code { background: #E9EEF4; padding: 2px 6px; border-radius: 4px; font-size: 14px; }
+  ul { padding-left: 20px; }
+  footer { color: var(--muted); font-size: 14px; text-align: center; padding: 24px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Hotel Management System</h1>
+    <p>A desktop application for rooms, reservations, billing and daily hotel operations.
+       Built with Java 25, JavaFX, MySQL and JDBC as an OOP Lab Complex Engineering Problem.</p>
+  </div>
+</header>
+
+<main>
+  <h2>At a glance</h2>
+  <div class="stats">
+    <div class="stat"><b>38</b><span>database tables</span></div>
+    <div class="stat"><b>82</b><span>automated tests, all passing</span></div>
+    <div class="stat"><b>6</b><span>user roles</span></div>
+    <div class="stat"><b>6</b><span>design decisions recorded</span></div>
+  </div>
+
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card"><h3>Rooms and bookings</h3><p>Six room categories, availability search, and bookings that cannot double-book a room.</p></div>
+    <div class="card"><h3>Check-in and check-out</h3><p>Verified guest identity, automatic bills with tax and discounts, and cleaning tasks.</p></div>
+    <div class="card"><h3>Billing</h3><p>Partial payments, refunds with a reason, and a full payment history per invoice.</p></div>
+    <div class="card"><h3>Restaurant and housekeeping</h3><p>Room-service orders posted to the bill, cleaning assignments and maintenance requests.</p></div>
+    <div class="card"><h3>Staff and inventory</h3><p>Attendance, leave, performance records, stock levels and low-stock alerts.</p></div>
+    <div class="card"><h3>Reports and audit</h3><p>Revenue, occupancy and payment reports exported to PDF or CSV, with an append-only audit log.</p></div>
+  </div>
+
+  <h2>How it is built</h2>
+  <ul>
+    <li><b>Layers:</b> screens, services, repositories and models, kept separate.</li>
+    <li><b>Security:</b> BCrypt password hashing, account lockout after five failed sign-ins, role-based permissions checked in every service.</li>
+    <li><b>Data integrity:</b> exact decimal money, database constraints, and transactions that roll back on any failure.</li>
+    <li><b>Concurrency:</b> twenty simultaneous booking requests for one room produce exactly one winner.</li>
+  </ul>
+
+  <h2>Running the desktop application</h2>
+  <p>The application runs on Windows with a local MySQL 8 database. Set-up steps:</p>
+  <ul>
+    <li>Run the three SQL scripts in the <code>database</code> folder to create and fill the database.</li>
+    <li>Copy <code>db.properties.example</code> to your user folder and enter your database details.</li>
+    <li>Start the application with <code>mvn javafx:run</code>, or the launcher file in the project folder.</li>
+  </ul>
+  <p>The desktop application is not hosted online. This page describes the project; the source code is available to the course team on request.</p>
+</main>
+
+<footer>Hotel Management System · OOP Lab Complex Engineering Problem</footer>
+</body>
+</html>
