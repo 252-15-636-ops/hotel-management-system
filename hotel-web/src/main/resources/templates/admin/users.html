@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Users')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: flash}"></div>
+  <h2>Users</h2>
+  <form method="get" th:action="@{/admin/users}" class="card form" style="margin-bottom:12px">
+    <div><label for="q">Search by name, username or email</label><input id="q" name="q" th:value="${q}"></div>
+    <div><button class="btn" type="submit">Search</button></div>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Username</th><th>Full name</th><th>Email</th><th>Role</th><th>Active</th><th>Last sign-in</th></tr></thead>
+      <tbody>
+        <tr th:each="u : ${users}">
+          <td><a th:href="@{/admin/users/{id}(id=${u.id})}" th:text="${u.username}"></a></td>
+          <td th:text="${u.full_name}"></td>
+          <td th:text="${u.email}"></td>
+          <td th:text="${u.role}"></td>
+          <td th:text="${u.active ? 'Yes' : 'Blocked'}"></td>
+          <td th:text="${u.last_login_at == null ? 'Never' : #temporals.format(u.last_login_at, 'dd MMM yyyy HH:mm')}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(users)}"><td colspan="6">No users found</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

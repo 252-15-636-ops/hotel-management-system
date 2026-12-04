@@ -1,0 +1,283 @@
+package com.hotelweb.service;
+
+import com.hotelweb.service.CustomerService.BookingException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+/** Administrator operations: rooms, reservations, users, payments, hotel information and account. */
+@Service
+public class AdminService {
+
+    private final JdbcTemplate jdbc;
+    private final PasswordEncoder encoder;
+
+    public AdminService(JdbcTemplate jdbc, PasswordEncoder encoder) {
+        this.jdbc = jdbc;
+        this.encoder = encoder;
+    }
+
+    public long userIdFor(String username) {
+        return jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
+    }
+
+    // ---- dashboard ----------------------------------------------------------------------
+
+    public Map<String, Object> dashboard() {
+        return jdbc.queryForMap("""
+                SELECT
+                  (SELECT COUNT(*) FROM rooms WHERE active = 1) AS total_rooms,
+                  (SELECT COUNT(*) FROM rooms WHERE active = 1 AND status = 'AVAILABLE') AS available_rooms,
+                  (SELECT COUNT(*) FROM rooms WHERE active = 1 AND status IN ('OCCUPIED','RESERVED')) AS booked_rooms,
+                  (SELECT COUNT(*) FROM reservations) AS total_reservations,
+                  (SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'CUSTOMER') AS registered_customers,
+                  (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'COMPLETED') AS total_revenue
+                """);
+    }
+
+    // ---- rooms --------------------------------------------------------------------------
+
+    public List<Map<String, Object>> rooms() {
+        return jdbc.queryForList("""
+                SELECT r.id, r.room_number, r.floor, rt.code AS type_code, rt.name AS category, r.capacity,
+                       r.bed_configuration, r.price_per_night, r.status, r.active, r.description
+                  FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id
+                 ORDER BY r.room_number
+                """);
+    }
+
+    public Map<String, Object> room(long id) {
+        return jdbc.queryForMap("""
+                SELECT r.id, r.room_number, r.floor, rt.code AS type_code, r.capacity, r.bed_configuration,
+                       r.price_per_night, r.status, r.active, r.description
+                  FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id WHERE r.id = ?
+                """, id);
+    }
+
+    @Transactional
+    public void addRoom(String number, String typeCode, int floor, int capacity, BigDecimal price, String bed, String description) {
+        if (!number.matches("\\d{3,4}")) {
+            throw new BookingException("Room number must be 3 or 4 digits");
+        }
+        if (price == null || price.signum() < 0) {
+            throw new BookingException("Price must be zero or more");
+        }
+        Long exists = jdbc.queryForObject("SELECT COUNT(*) FROM rooms WHERE room_number = ?", Long.class, number);
+        if (exists != null && exists > 0) {
+            throw new BookingException("Room " + number + " already exists");
+        }
+        Long typeId = jdbc.queryForObject("SELECT id FROM room_types WHERE code = ?", Long.class, typeCode);
+        jdbc.update("""
+                INSERT INTO rooms (room_number, floor, room_type_id, capacity, bed_configuration, price_per_night, status, active, description)
+                VALUES (?, ?, ?, ?, ?, ?, 'AVAILABLE', 1, ?)
+                """, number, floor, typeId, capacity, blankToNull(bed), price, blankToNull(description));
+    }
+
+    @Transactional
+    public void updateRoom(long id, int capacity, BigDecimal price, String bed, String description) {
+        if (price == null || price.signum() < 0) {
+            throw new BookingException("Price must be zero or more");
+        }
+        jdbc.update("UPDATE rooms SET capacity = ?, price_per_night = ?, bed_configuration = ?, description = ? WHERE id = ?",
+                capacity, price, blankToNull(bed), blankToNull(description), id);
+    }
+
+    /** Changes availability: AVAILABLE or MAINTENANCE. A room with a stay tonight or later cannot be changed. */
+    @Transactional
+    public void setRoomAvailability(long id, String status) {
+        if (!status.equals("AVAILABLE") && !status.equals("MAINTENANCE")) {
+            throw new BookingException("Choose Available or Maintenance");
+        }
+        String current = (String) jdbc.queryForObject("SELECT status FROM rooms WHERE id = ?", String.class, id);
+        if ("OCCUPIED".equals(current) || "RESERVED".equals(current)) {
+            throw new BookingException("This room is " + current.toLowerCase() + " and cannot be changed now");
+        }
+        jdbc.update("UPDATE rooms SET status = ? WHERE id = ?", status, id);
+    }
+
+    /** Deletes a room by deactivating it. Rooms with bookings keep their history, so they are never removed from the database. */
+    @Transactional
+    public void deleteRoom(long id) {
+        Long future = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM room_nights WHERE room_id = ? AND stay_date >= CURDATE()", Long.class, id);
+        if (future != null && future > 0) {
+            throw new BookingException("This room has future bookings and cannot be deleted");
+        }
+        jdbc.update("UPDATE rooms SET active = 0 WHERE id = ?", id);
+    }
+
+    // ---- reservations ----------------------------------------------------------------------
+
+    public List<Map<String, Object>> reservations(String status) {
+        return jdbc.queryForList("""
+                SELECT r.id, r.confirmation_number, g.full_name AS guest, r.check_in_date, r.check_out_date, r.status,
+                       (SELECT GROUP_CONCAT(rm.room_number ORDER BY rm.room_number SEPARATOR ', ')
+                          FROM reservation_rooms rr JOIN rooms rm ON rm.id = rr.room_id WHERE rr.reservation_id = r.id) AS rooms
+                  FROM reservations r JOIN guests g ON g.id = r.guest_id
+                 WHERE (? IS NULL OR r.status = ?)
+                 ORDER BY r.created_at DESC, r.id DESC LIMIT 300
+                """, status, status);
+    }
+
+    public Map<String, Object> reservation(long id) {
+        return jdbc.queryForMap("""
+                SELECT r.id, r.confirmation_number, r.check_in_date, r.check_out_date, r.status, r.adults,
+                       r.cancellation_reason, g.full_name AS guest, g.phone, g.email
+                  FROM reservations r JOIN guests g ON g.id = r.guest_id WHERE r.id = ?
+                """, id);
+    }
+
+    public List<Map<String, Object>> reservationRooms(long id) {
+        return jdbc.queryForList("""
+                SELECT rm.room_number, rr.nightly_rate FROM reservation_rooms rr
+                  JOIN rooms rm ON rm.id = rr.room_id WHERE rr.reservation_id = ? ORDER BY rm.room_number
+                """, id);
+    }
+
+    /** Moves a booking to a new status, following the same rules as the desktop app. */
+    @Transactional
+    public void setReservationStatus(long id, String next, String reason) {
+        String current = (String) jdbc.queryForObject("SELECT status FROM reservations WHERE id = ?", String.class, id);
+        boolean allowed = switch (current) {
+            case "PENDING" -> next.equals("CONFIRMED") || next.equals("CANCELLED");
+            case "CONFIRMED" -> next.equals("CHECKED_IN") || next.equals("CANCELLED") || next.equals("NO_SHOW");
+            case "CHECKED_IN" -> next.equals("CHECKED_OUT");
+            default -> false;
+        };
+        if (!allowed) {
+            throw new BookingException("A booking cannot move from " + current + " to " + next);
+        }
+        jdbc.update("UPDATE reservations SET status = ?, cancellation_reason = ? WHERE id = ?",
+                next, next.equals("CANCELLED") ? blankToNull(reason) : null, id);
+        if (next.equals("CANCELLED") || next.equals("NO_SHOW")) {
+            jdbc.update("DELETE FROM room_nights WHERE reservation_id = ?", id);
+        }
+    }
+
+    // ---- users ------------------------------------------------------------------------------
+
+    public List<Map<String, Object>> users(String search) {
+        String like = search == null || search.isBlank() ? null : "%" + search.trim() + "%";
+        return jdbc.queryForList("""
+                SELECT u.id, u.username, u.full_name, u.email, r.name AS role, u.active, u.last_login_at, u.created_at
+                  FROM users u JOIN roles r ON r.id = u.role_id
+                 WHERE (? IS NULL OR u.username LIKE ? OR u.full_name LIKE ? OR u.email LIKE ?)
+                 ORDER BY u.created_at DESC, u.id DESC
+                """, like, like, like, like);
+    }
+
+    public Map<String, Object> user(long id) {
+        return jdbc.queryForMap("""
+                SELECT u.id, u.username, u.full_name, u.email, r.name AS role, u.active, u.last_login_at, u.created_at
+                  FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ?
+                """, id);
+    }
+
+    @Transactional
+    public void setUserActive(long adminId, long userId, boolean active) {
+        if (adminId == userId && !active) {
+            throw new BookingException("You cannot block your own account");
+        }
+        jdbc.update("UPDATE users SET active = ?, failed_attempts = 0, locked_until = NULL WHERE id = ?", active, userId);
+    }
+
+    // ---- payments ---------------------------------------------------------------------------
+
+    public List<Map<String, Object>> payments() {
+        return jdbc.queryForList("""
+                SELECT p.id, p.paid_at, p.amount, p.method, p.reference, p.status, i.invoice_number,
+                       r.confirmation_number, g.full_name AS guest
+                  FROM payments p
+                  JOIN invoices i ON i.id = p.invoice_id
+                  LEFT JOIN reservations r ON r.id = i.reservation_id
+                  LEFT JOIN guests g ON g.id = i.guest_id OR g.id = r.guest_id
+                 ORDER BY p.paid_at DESC, p.id DESC LIMIT 300
+                """);
+    }
+
+    public BigDecimal totalRevenue() {
+        return (BigDecimal) jdbc.queryForObject("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'COMPLETED'", BigDecimal.class);
+    }
+
+    // ---- hotel information ------------------------------------------------------------------
+
+    public Map<String, String> hotelInfo() {
+        Map<String, String> info = new java.util.LinkedHashMap<>();
+        for (String key : List.of("hotel.name", "hotel.address", "hotel.phone", "hotel.email", "billing.tax_rate")) {
+            info.put(key, jdbc.queryForObject("SELECT setting_value FROM hotel_settings WHERE setting_key = ?", String.class, key));
+        }
+        return info;
+    }
+
+    @Transactional
+    public void saveHotelInfo(String name, String address, String phone, String email, String taxRate) {
+        if (name.isBlank()) {
+            throw new BookingException("Hotel name is required");
+        }
+        if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            throw new BookingException("Enter a valid email address");
+        }
+        BigDecimal tax = new BigDecimal(taxRate);
+        if (tax.signum() < 0 || tax.compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new BookingException("Tax rate must be between 0 and 100");
+        }
+        save("hotel.name", name.trim());
+        save("hotel.address", address.trim());
+        save("hotel.phone", phone.trim());
+        save("hotel.email", email.trim());
+        save("billing.tax_rate", tax.toPlainString());
+    }
+
+    private void save(String key, String value) {
+        jdbc.update("UPDATE hotel_settings SET setting_value = ? WHERE setting_key = ?", value, key);
+    }
+
+    // ---- room types --------------------------------------------------------------------------
+
+    public List<Map<String, Object>> roomTypes() {
+        return jdbc.queryForList("SELECT id, code, name, default_price, default_capacity, description FROM room_types ORDER BY default_price");
+    }
+
+    @Transactional
+    public void saveRoomType(Long id, String code, String name, BigDecimal price, int capacity, String description) {
+        if (name.isBlank()) {
+            throw new BookingException("Room type name is required");
+        }
+        if (price == null || price.signum() < 0) {
+            throw new BookingException("Price must be zero or more");
+        }
+        if (id == null) {
+            jdbc.update("INSERT INTO room_types (code, name, default_price, default_capacity, description) VALUES (?, ?, ?, ?, ?)",
+                    code.toUpperCase().replace(' ', '_'), name.trim(), price, capacity, blankToNull(description));
+        } else {
+            jdbc.update("UPDATE room_types SET name = ?, default_price = ?, default_capacity = ?, description = ? WHERE id = ?",
+                    name.trim(), price, capacity, blankToNull(description), id);
+        }
+    }
+
+    // ---- administrator account ------------------------------------------------------------------
+
+    @Transactional
+    public void changePassword(long adminId, String current, String next, String confirm) {
+        String hash = jdbc.queryForObject("SELECT password_hash FROM users WHERE id = ?", String.class, adminId);
+        if (!encoder.matches(current, hash)) {
+            throw new BookingException("The current password is wrong");
+        }
+        if (!next.equals(confirm)) {
+            throw new BookingException("The new passwords do not match");
+        }
+        if (next.length() < 8 || !next.matches(".*[A-Za-z].*") || !next.matches(".*\\d.*")) {
+            throw new BookingException("The new password must be at least 8 characters with a letter and a digit");
+        }
+        jdbc.update("UPDATE users SET password_hash = ? WHERE id = ?", encoder.encode(next), adminId);
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+}

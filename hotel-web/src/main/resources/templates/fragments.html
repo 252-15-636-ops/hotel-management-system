@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title th:text="${title} + ' - Hotel Management'">Hotel Management</title>
+<link rel="stylesheet" th:href="@{/style.css}">
+</head>
+
+<body>
+
+<!-- Customer top bar -->
+<div th:fragment="userNav" class="top">
+  <h1><a href="/user" class="brand">Hotel Management</a></h1>
+  <nav>
+    <a th:href="@{/user}">Dashboard</a>
+    <a th:href="@{/user/rooms}">Rooms</a>
+    <a th:href="@{/user/search}">Search and book</a>
+    <a th:href="@{/user/bookings}">My bookings</a>
+    <a th:href="@{/user/payments}">Payments</a>
+    <form th:action="@{/user/logout}" method="post" class="inline">
+      <button type="submit">Sign out</button>
+    </form>
+  </nav>
+</div>
+
+<!-- Administrator top bar -->
+<div th:fragment="adminNav" class="top admin">
+  <h1><a href="/admin" class="brand">Hotel Management · Admin</a></h1>
+  <nav>
+    <a th:href="@{/admin}">Dashboard</a>
+    <a th:href="@{/admin/rooms}">Rooms</a>
+    <a th:href="@{/admin/reservations}">Reservations</a>
+    <a th:href="@{/admin/users}">Users</a>
+    <a th:href="@{/admin/payments}">Payments</a>
+    <a th:href="@{/admin/hotel}">Hotel info</a>
+    <a th:href="@{/admin/room-types}">Room types</a>
+    <a th:href="@{/admin/account}">My account</a>
+    <form th:action="@{/admin/logout}" method="post" class="inline">
+      <button type="submit">Sign out</button>
+    </form>
+  </nav>
+</div>
+
+<!-- Success and error messages (flash attributes after a redirect) -->
+<div th:fragment="flash">
+  <p class="ok" th:if="${ok}" th:text="${ok}">Saved</p>
+  <p class="error" th:if="${error}" th:text="${error}">Error</p>
+</div>
+
+</body>
+</html>

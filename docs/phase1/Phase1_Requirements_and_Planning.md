@@ -16,7 +16,7 @@ Written for: the OOP Lab team and the course evaluator, as the baseline for Phas
 
 ## 1. Project Overview
 
-A desktop Hotel Management System built with Java 21, JavaFX, MySQL and JDBC, using an MVC architecture. It covers the daily operations of a single hotel:
+A desktop Hotel Management System built with Java 25, JavaFX, MySQL and JDBC, using an MVC architecture. It covers the daily operations of a single hotel:
 
 - Rooms and their status
 - Guests
@@ -213,7 +213,7 @@ Records user, action, entity type, entity id, timestamp and a short detail for: 
 | NFR-07 | Security | Sensitive financial data (payments, refunds, salaries) readable only by Admin, Manager and Accountant. |
 | NFR-08 | Usability | Every form validates input inline. Destructive actions need confirmation. |
 | NFR-09 | Maintainability | Layers are separated (UI, service, repository/DAO, model). No SQL in controllers. |
-| NFR-10 | Portability | Runs on Windows 10/11 with JDK 21, JavaFX 21 and MySQL 8.0+. |
+| NFR-10 | Portability | Runs on Windows 10/11 with JDK 25, JavaFX 25 and MySQL 8.0+. |
 | NFR-11 | Reliability | Failed DB operations roll back and surface a `DatabaseOperationException` with a user-readable message. |
 | NFR-12 | Testability | Services accept repository interfaces so unit tests can use fakes. |
 | NFR-13 | Accessibility | Minimum contrast ratio 4.5:1 in both themes; keyboard navigation for main forms. |
@@ -318,8 +318,8 @@ Any other transition raises `InvalidRoomStatusTransitionException` (a subclass o
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| Language | Java 21 (LTS) | Records, sealed types, pattern matching, virtual-thread-ready. |
-| UI | JavaFX 21 (FXML, CSS) | Desktop UI, scene graph, controls, charts. |
+| Language | Java 25 (LTS) | Records, sealed types, pattern matching, virtual-thread-ready. |
+| UI | JavaFX 25 (FXML, CSS) | Desktop UI, scene graph, controls, charts. |
 | Charts | JavaFX `BarChart`, `LineChart`, `PieChart` | Dashboard and reports. |
 | Database | MySQL 8.0 (InnoDB) | Transactions, row locks, foreign keys, JSON-free normalized schema. |
 | Connectivity | JDBC (MySQL Connector/J 8.x) | Prepared statements, connection pooling via HikariCP. |
@@ -512,7 +512,7 @@ Performance evaluation plan (recorded in Phase 12):
 
 | Resource | Purpose in this project |
 |----------|------------------------|
-| JavaFX 21 | Desktop GUI, FXML, CSS, charts, `Task`/`Service`. |
+| JavaFX 25 | Desktop GUI, FXML, CSS, charts, `Task`/`Service`. |
 | MySQL 8.0 | Relational storage, transactions, row locks. |
 | JDBC (Connector/J) | Database access with prepared statements. |
 | HikariCP | Connection pooling. |
@@ -601,7 +601,7 @@ Build in this order and stop at a clean boundary if needed: Phases 1-8, then res
 
 1. Please share the OOP Lab guideline PDF (or paste the EP/EA section) so I can check the mapping in sections 10, 12, 13 and 14.
 2. Team size and split of work (affects Phase 9-10 planning).
-3. Does your lab require JavaFX 21 specifically, or is a newer LTS acceptable?
+3. Does your lab require JavaFX 25 specifically, or is a newer LTS acceptable?
 4. Is MySQL 8 already available on the lab machines, or should the app bundle a Docker-based MySQL for the demo?
 5. Currency symbol and default tax rate for the demo data.
 6. Confirm that email and SMS are out of scope (as assumed in section 4.2).
@@ -610,7 +610,7 @@ Build in this order and stop at a clean boundary if needed: Phases 1-8, then res
 
 ## 20. Summary of Decisions Made in This Phase
 
-- Java 21, JavaFX 21, MySQL 8, JDBC with HikariCP, Maven, jBCrypt, OpenPDF.
+- Java 25, JavaFX 25, MySQL 8, JDBC with HikariCP, Maven, jBCrypt, OpenPDF.
 - Room-level pessimistic locking plus a `room_nights` unique backstop for booking conflicts.
 - Money as `BigDecimal` and `DECIMAL(12,2)`.
 - Role checks in both UI and service layers.

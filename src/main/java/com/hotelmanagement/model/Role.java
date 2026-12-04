@@ -7,7 +7,8 @@ public enum Role {
     RECEPTIONIST("Receptionist"),
     ACCOUNTANT("Accountant"),
     HOUSEKEEPING("Housekeeping Staff"),
-    RESTAURANT("Restaurant Staff");
+    RESTAURANT("Restaurant Staff"),
+    CUSTOMER("Customer");
 
     private final String displayName;
 

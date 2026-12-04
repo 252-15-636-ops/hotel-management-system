@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Payments')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <h2>Payments</h2>
+  <div class="grid" style="margin-bottom:12px">
+    <div class="card stat"><b th:text="${#numbers.formatDecimal(revenue, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>total revenue</span></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>Invoice</th><th>Booking</th><th>Guest</th><th>Amount</th><th>Method</th><th>Reference</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr th:each="p : ${payments}">
+          <td th:text="${#temporals.format(p.paid_at, 'dd MMM yyyy HH:mm')}"></td>
+          <td th:text="${p.invoice_number}"></td>
+          <td th:text="${p.confirmation_number}"></td>
+          <td th:text="${p.guest}"></td>
+          <td th:text="${#numbers.formatDecimal(p.amount, 1, 'COMMA', 2, 'POINT')}"></td>
+          <td th:text="${p.method}"></td>
+          <td th:text="${p.reference}"></td>
+          <td><span class="badge" th:text="${p.status}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(payments)}"><td colspan="8">No payments yet</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

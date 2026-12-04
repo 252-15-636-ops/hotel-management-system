@@ -1,0 +1,226 @@
+package com.hotelweb.web;
+
+import com.hotelweb.service.AdminService;
+import com.hotelweb.service.CustomerService.BookingException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.math.BigDecimal;
+
+/** Administrator panel: dashboard, rooms, reservations, users, payments, hotel information, room types, account. */
+@Controller
+public class AdminController {
+
+    private final AdminService admin;
+
+    public AdminController(AdminService admin) {
+        this.admin = admin;
+    }
+
+    @GetMapping("/admin")
+    public String dashboard(Model model) {
+        model.addAttribute("d", admin.dashboard());
+        model.addAttribute("recent", admin.reservations(null).stream().limit(8).toList());
+        return "admin/dashboard";
+    }
+
+    // ---- rooms --------------------------------------------------------------------------
+
+    @GetMapping("/admin/rooms")
+    public String rooms(Model model) {
+        model.addAttribute("rooms", admin.rooms());
+        return "admin/rooms";
+    }
+
+    @GetMapping("/admin/rooms/new")
+    public String newRoom(Model model) {
+        model.addAttribute("types", admin.roomTypes());
+        return "admin/room-form";
+    }
+
+    @PostMapping("/admin/rooms/new")
+    public String addRoom(@RequestParam String roomNumber, @RequestParam String typeCode, @RequestParam int floor,
+                          @RequestParam int capacity, @RequestParam BigDecimal price,
+                          @RequestParam(required = false) String bed, @RequestParam(required = false) String description,
+                          RedirectAttributes flash) {
+        try {
+            admin.addRoom(roomNumber.trim(), typeCode, floor, capacity, price, bed, description);
+            flash.addFlashAttribute("ok", "Room " + roomNumber + " added.");
+            return "redirect:/admin/rooms";
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/admin/rooms/new";
+        }
+    }
+
+    @GetMapping("/admin/rooms/{id}/edit")
+    public String editRoom(@PathVariable long id, Model model) {
+        model.addAttribute("room", admin.room(id));
+        return "admin/room-edit";
+    }
+
+    @PostMapping("/admin/rooms/{id}/edit")
+    public String updateRoom(@PathVariable long id, @RequestParam int capacity, @RequestParam BigDecimal price,
+                             @RequestParam(required = false) String bed, @RequestParam(required = false) String description,
+                             RedirectAttributes flash) {
+        try {
+            admin.updateRoom(id, capacity, price, bed, description);
+            flash.addFlashAttribute("ok", "Room updated.");
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/rooms/" + id + "/edit";
+    }
+
+    @PostMapping("/admin/rooms/{id}/availability")
+    public String availability(@PathVariable long id, @RequestParam String status, RedirectAttributes flash) {
+        try {
+            admin.setRoomAvailability(id, status);
+            flash.addFlashAttribute("ok", "Room availability changed to " + status.toLowerCase() + ".");
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/rooms";
+    }
+
+    @PostMapping("/admin/rooms/{id}/delete")
+    public String deleteRoom(@PathVariable long id, RedirectAttributes flash) {
+        try {
+            admin.deleteRoom(id);
+            flash.addFlashAttribute("ok", "Room removed from the list.");
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/rooms";
+    }
+
+    // ---- reservations ---------------------------------------------------------------------
+
+    @GetMapping("/admin/reservations")
+    public String reservations(@RequestParam(required = false) String status, Model model) {
+        model.addAttribute("reservations", admin.reservations(status == null || status.isBlank() ? null : status));
+        model.addAttribute("status", status);
+        return "admin/reservations";
+    }
+
+    @GetMapping("/admin/reservations/{id}")
+    public String reservation(@PathVariable long id, Model model) {
+        model.addAttribute("r", admin.reservation(id));
+        model.addAttribute("rooms", admin.reservationRooms(id));
+        return "admin/reservation";
+    }
+
+    /** Covers confirm booking, cancel booking and update booking status. */
+    @PostMapping("/admin/reservations/{id}/status")
+    public String reservationStatus(@PathVariable long id, @RequestParam String next,
+                                    @RequestParam(required = false) String reason, RedirectAttributes flash) {
+        try {
+            admin.setReservationStatus(id, next, reason);
+            flash.addFlashAttribute("ok", "Booking is now " + next.toLowerCase().replace('_', ' ') + ".");
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/reservations/" + id;
+    }
+
+    // ---- users ------------------------------------------------------------------------------
+
+    @GetMapping("/admin/users")
+    public String users(@RequestParam(required = false) String q, Model model) {
+        model.addAttribute("users", admin.users(q));
+        model.addAttribute("q", q);
+        return "admin/users";
+    }
+
+    @GetMapping("/admin/users/{id}")
+    public String user(@PathVariable long id, Model model) {
+        model.addAttribute("u", admin.user(id));
+        return "admin/user";
+    }
+
+    @PostMapping("/admin/users/{id}/active")
+    public String setActive(@PathVariable long id, @RequestParam boolean active,
+                            @AuthenticationPrincipal UserDetails me, RedirectAttributes flash) {
+        try {
+            admin.setUserActive(admin.userIdFor(me.getUsername()), id, active);
+            flash.addFlashAttribute("ok", active ? "User unblocked." : "User blocked.");
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/users/" + id;
+    }
+
+    // ---- payments -----------------------------------------------------------------------------
+
+    @GetMapping("/admin/payments")
+    public String payments(Model model) {
+        model.addAttribute("payments", admin.payments());
+        model.addAttribute("revenue", admin.totalRevenue());
+        return "admin/payments";
+    }
+
+    // ---- hotel information and room types -------------------------------------------------------
+
+    @GetMapping("/admin/hotel")
+    public String hotel(Model model) {
+        model.addAttribute("info", admin.hotelInfo());
+        return "admin/hotel";
+    }
+
+    @PostMapping("/admin/hotel")
+    public String saveHotel(@RequestParam String name, @RequestParam String address, @RequestParam String phone,
+                            @RequestParam String email, @RequestParam String taxRate, RedirectAttributes flash) {
+        try {
+            admin.saveHotelInfo(name, address, phone, email, taxRate);
+            flash.addFlashAttribute("ok", "Hotel information saved.");
+        } catch (BookingException | NumberFormatException e) {
+            flash.addFlashAttribute("error", e instanceof BookingException ? e.getMessage() : "Tax rate must be a number");
+        }
+        return "redirect:/admin/hotel";
+    }
+
+    @GetMapping("/admin/room-types")
+    public String roomTypes(Model model) {
+        model.addAttribute("types", admin.roomTypes());
+        return "admin/room-types";
+    }
+
+    @PostMapping("/admin/room-types")
+    public String saveRoomType(@RequestParam(required = false) Long id, @RequestParam(required = false) String code,
+                               @RequestParam String name, @RequestParam BigDecimal price, @RequestParam int capacity,
+                               @RequestParam(required = false) String description, RedirectAttributes flash) {
+        try {
+            admin.saveRoomType(id, code == null ? name : code, name, price, capacity, description);
+            flash.addFlashAttribute("ok", "Room type saved. New prices apply to new bookings.");
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/room-types";
+    }
+
+    // ---- administrator account ----------------------------------------------------------------
+
+    @GetMapping("/admin/account")
+    public String account() {
+        return "admin/account";
+    }
+
+    @PostMapping("/admin/account/password")
+    public String changePassword(@AuthenticationPrincipal UserDetails me, @RequestParam String current,
+                                 @RequestParam String next, @RequestParam String confirm, RedirectAttributes flash) {
+        try {
+            admin.changePassword(admin.userIdFor(me.getUsername()), current, next, confirm);
+            flash.addFlashAttribute("ok", "Password changed.");
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/account";
+    }
+}

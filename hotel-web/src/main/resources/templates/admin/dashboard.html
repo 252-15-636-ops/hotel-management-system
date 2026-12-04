@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Admin dashboard')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: flash}"></div>
+  <h2>Dashboard</h2>
+  <div class="grid">
+    <div class="card stat"><b th:text="${d.total_rooms}">0</b><span>total rooms</span></div>
+    <div class="card stat"><b th:text="${d.available_rooms}">0</b><span>available rooms</span></div>
+    <div class="card stat"><b th:text="${d.booked_rooms}">0</b><span>booked rooms</span></div>
+    <div class="card stat"><b th:text="${d.total_reservations}">0</b><span>total reservations</span></div>
+    <div class="card stat"><b th:text="${d.registered_customers}">0</b><span>registered customers</span></div>
+    <div class="card stat"><b th:text="${#numbers.formatDecimal(d.total_revenue, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>total revenue</span></div>
+  </div>
+
+  <h2>Latest reservations</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Confirmation</th><th>Guest</th><th>Rooms</th><th>Check-in</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${recent}">
+          <td><a th:href="@{/admin/reservations/{id}(id=${r.id})}" th:text="${r.confirmation_number}"></a></td>
+          <td th:text="${r.guest}"></td>
+          <td th:text="${r.rooms}"></td>
+          <td th:text="${#dates.format(r.check_in_date, 'dd MMM yyyy')}"></td>
+          <td><span class="badge" th:text="${r.status}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(recent)}"><td colspan="5">No reservations yet</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

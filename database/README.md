@@ -15,6 +15,7 @@ From this `database` folder:
 mysql -u root -p < 01_schema.sql
 mysql -u root -p < 02_reference_data.sql
 mysql -u root -p < 03_sample_data.sql
+mysql -u root -p < 04_web_extensions.sql
 ```
 
 Or from inside the MySQL shell:

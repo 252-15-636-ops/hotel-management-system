@@ -20,6 +20,7 @@ public final class UserFactory {
             case ACCOUNTANT -> new Accountant(username, fullName);
             case HOUSEKEEPING -> new HousekeepingStaff(username, fullName);
             case RESTAURANT -> new RestaurantStaff(username, fullName);
+            case CUSTOMER -> new Customer(username, fullName);
         };
     }
 }

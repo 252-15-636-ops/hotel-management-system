@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Booking')}"></head>
+<body>
+<div th:replace="~{fragments :: userNav}"></div>
+<main>
+  <div th:replace="~{fragments :: flash}"></div>
+  <h2 th:text="'Booking ' + ${b.confirmation_number}">Booking</h2>
+
+  <div class="card">
+    <p><b>Rooms:</b> <span th:text="${b.rooms}"></span></p>
+    <p><b>Dates:</b>
+      <span th:text="${#dates.format(b.check_in_date, 'dd MMM yyyy')}"></span> to
+      <span th:text="${#dates.format(b.check_out_date, 'dd MMM yyyy')}"></span></p>
+    <p><b>Status:</b> <span class="badge" th:text="${b.status}"></span></p>
+    <p><b>Room charge:</b> <span th:text="${#numbers.formatDecimal(b.room_charge, 1, 'COMMA', 2, 'POINT')}"></span></p>
+  </div>
+
+  <div class="card" style="margin-top:16px" th:if="${bill != null}">
+    <h2 style="margin-top:0">Bill</h2>
+    <p><b>Invoice:</b> <span th:text="${bill.invoice_number}"></span> · <span class="badge" th:text="${bill.status}"></span></p>
+    <p>Total: <span th:text="${#numbers.formatDecimal(bill.total_amount, 1, 'COMMA', 2, 'POINT')}"></span> ·
+       Paid: <span th:text="${#numbers.formatDecimal(bill.paid_amount, 1, 'COMMA', 2, 'POINT')}"></span> ·
+       Balance: <b th:text="${#numbers.formatDecimal(bill.balance_due, 1, 'COMMA', 2, 'POINT')}"></b></p>
+  </div>
+
+  <div class="card" style="margin-top:16px"
+       th:if="${b.status == 'PENDING' or b.status == 'CONFIRMED'}">
+    <h2 style="margin-top:0">Pay</h2>
+    <p class="note">Payment is recorded on the hotel's system. No card is charged by this demo.</p>
+    <form class="form" method="post" th:action="@{/user/bookings/{id}/pay(id=${b.id})}">
+      <div><label for="amount">Amount</label><input id="amount" name="amount" type="number" step="0.01" min="0.01" required></div>
+      <div><label for="cardLast4">Card last 4 digits</label><input id="cardLast4" name="cardLast4" maxlength="4" pattern="\d{4}" required></div>
+      <div><button class="btn" type="submit">Pay now</button></div>
+    </form>
+  </div>
+
+  <div class="card" style="margin-top:16px"
+       th:if="${b.status == 'PENDING' or b.status == 'CONFIRMED'}">
+    <h2 style="margin-top:0">Cancel booking</h2>
+    <form class="form" method="post" th:action="@{/user/bookings/{id}/cancel(id=${b.id})}">
+      <div><label for="reason">Reason (optional)</label><input id="reason" name="reason"></div>
+      <div><button class="btn btn-danger" type="submit">Cancel this booking</button></div>
+    </form>
+  </div>
+
+  <p class="actions"><a class="btn btn-alt" th:href="@{/user/bookings}">Back to my bookings</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Welcome')}"></head>
+<body>
+<div class="center">
+  <div class="login" style="text-align:center">
+    <h1>Hotel Management System</h1>
+    <p class="sub">Rooms, bookings and payments</p>
+    <a class="btn" th:href="@{/user-login}" style="display:block;text-decoration:none">Customer login</a>
+    <a class="btn btn-alt" th:href="@{/user-register}" style="display:block;margin-top:10px;text-decoration:none">Create a customer account</a>
+    <a class="btn btn-alt" th:href="@{/admin-login}" style="display:block;margin-top:10px;text-decoration:none">Administrator login</a>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Administrator login')}"></head>
+<body>
+<div class="center">
+  <form class="login" method="post" th:action="@{/admin-login}">
+    <h1>Administrator login</h1>
+    <p class="sub">For the hotel administrator only</p>
+    <p class="error" th:if="${param.error}">Invalid username or password, or the account is locked.</p>
+    <p class="error" th:if="${param.wrongportal}">This account is not an administrator. Use the customer login.</p>
+    <p class="ok" th:if="${param.logout}">You have signed out.</p>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn" type="submit">Sign in</button>
+    <p class="links"><a th:href="@{/}">Back to home</a></p>
+  </form>
+</div>
+</body>
+</html>

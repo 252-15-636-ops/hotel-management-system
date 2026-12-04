@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Rooms')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: flash}"></div>
+  <h2>Rooms</h2>
+  <p class="actions"><a class="btn" th:href="@{/admin/rooms/new}">Add new room</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Room</th><th>Floor</th><th>Type</th><th>Guests</th><th>Price / night</th><th>Status</th><th>Listed</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${rooms}">
+          <td th:text="${r.room_number}"></td>
+          <td th:text="${r.floor}"></td>
+          <td th:text="${r.category}"></td>
+          <td th:text="${r.capacity}"></td>
+          <td th:text="${#numbers.formatDecimal(r.price_per_night, 1, 'COMMA', 2, 'POINT')}"></td>
+          <td><span class="badge" th:text="${r.status}"></span></td>
+          <td th:text="${r.active ? 'Yes' : 'No'}"></td>
+          <td>
+            <a th:href="@{/admin/rooms/{id}/edit(id=${r.id})}">Edit</a>
+            <form class="inline" method="post" th:action="@{/admin/rooms/{id}/availability(id=${r.id})}">
+              <select name="status" style="width:auto;display:inline-block">
+                <option value="AVAILABLE" th:selected="${r.status == 'AVAILABLE'}">Available</option>
+                <option value="MAINTENANCE" th:selected="${r.status == 'MAINTENANCE'}">Maintenance</option>
+              </select>
+              <button class="btn btn-alt" type="submit">Set</button>
+            </form>
+            <form class="inline" method="post" th:action="@{/admin/rooms/{id}/delete(id=${r.id})}">
+              <button class="btn btn-danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

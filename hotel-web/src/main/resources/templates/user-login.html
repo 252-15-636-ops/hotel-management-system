@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Customer login')}"></head>
+<body>
+<div class="center">
+  <form class="login" method="post" th:action="@{/user-login}">
+    <h1>Customer login</h1>
+    <p class="sub">Sign in to search rooms, book and pay</p>
+    <p class="ok" th:if="${param.registered}">Account created. Please sign in.</p>
+    <p class="error" th:if="${param.error}">Invalid username or password, or the account is locked.</p>
+    <p class="error" th:if="${param.wrongportal}">This account is not a customer account. Use the administrator login.</p>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn" type="submit">Sign in</button>
+    <p class="links">New here? <a th:href="@{/user-register}">Create an account</a><br><a th:href="@{/}">Back to home</a></p>
+  </form>
+</div>
+</body>
+</html>

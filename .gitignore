@@ -18,3 +18,8 @@ db.properties
 # OS
 Thumbs.db
 .DS_Store
+
+web/node_modules/
+web/.env
+hotel-web/config/
+hotel-web/target/

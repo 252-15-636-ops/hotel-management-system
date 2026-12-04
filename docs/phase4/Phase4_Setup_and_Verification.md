@@ -4,7 +4,7 @@ Written for: team members setting up the project on a new machine.
 
 ## What was built
 
-- `pom.xml`: Java 21, JavaFX 21.0.5, MySQL Connector/J 8.4.0, HikariCP 5.1.0, jBCrypt 0.4, OpenPDF 1.3.30, JUnit 5, Mockito. Plugins: compiler, surefire, `javafx-maven-plugin` (run), `maven-shade-plugin` (runnable jar).
+- `pom.xml`: Java 25, JavaFX 25.0.5.1, MySQL Connector/J 8.4.0, HikariCP 5.1.0, jBCrypt 0.4, OpenPDF 1.3.30, JUnit 5, Mockito. Plugins: compiler, surefire, `javafx-maven-plugin` (run), `maven-shade-plugin` (runnable jar).
 - `src/main/java/com/hotelmanagement/Main.java`: JavaFX window. Checks the database in a background `Task` (ADR-0001), so the window opens before the check finishes.
 - `config/DatabaseConfig.java`: immutable connection settings. Lookup order: `-Dhms.config`, then `%USERPROFILE%\.hotel-management\db.properties`, then environment variables. The password is never printed.
 - `repository/ConnectionManager.java`: HikariCP pool, lazily created. The only singleton in the data layer.
@@ -28,7 +28,7 @@ The first database test failed with `Public Key Retrieval is not allowed`. MySQL
 
 ## Setup on a new machine
 
-Requirements: JDK 21, Maven 3.9+, MySQL 8.x.
+Requirements: JDK 25, Maven 3.9+, MySQL 8.x.
 
 1. Start MySQL and run the three scripts in `database/` (see `database/README.md`).
 2. Create `%USERPROFILE%\.hotel-management\db.properties` from `db.properties.example`.

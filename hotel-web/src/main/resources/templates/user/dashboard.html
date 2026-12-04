@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('My account')}"></head>
+<body>
+<div th:replace="~{fragments :: userNav}"></div>
+<main>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div class="hero">
+    <h2 th:text="'Welcome, ' + ${profile.full_name}">Welcome</h2>
+    <p>Search for a room, book your stay and pay online.</p>
+    <a class="btn" th:href="@{/user/search}">Search and book</a>
+    <a class="btn btn-alt" th:href="@{/user/bookings}" style="margin-left:8px">My bookings</a>
+  </div>
+
+  <h2>My bookings</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Confirmation</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr th:each="b : ${bookings}">
+          <td><a th:href="@{/user/bookings/{id}(id=${b.id})}" th:text="${b.confirmation_number}"></a></td>
+          <td th:text="${b.rooms}"></td>
+          <td th:text="${#dates.format(b.check_in_date, 'dd MMM yyyy')}"></td>
+          <td th:text="${#dates.format(b.check_out_date, 'dd MMM yyyy')}"></td>
+          <td><span class="badge" th:text="${b.status}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(bookings)}"><td colspan="5">You have no bookings yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

@@ -28,7 +28,7 @@ Running every call on a background thread would add overhead and complexity for 
 
 - **Everything synchronous:** simple, but freezes the UI on slow queries. Rejected.
 - **Everything asynchronous:** consistent, but adds overhead and code noise for trivial reads. Rejected.
-- **Virtual threads for all DB calls:** attractive on Java 21, but JavaFX still requires FX-thread updates, so it does not remove the need for `Task`. Rejected for the UI layer, possible later for batch jobs.
+- **Virtual threads for all DB calls:** attractive on Java 25, but JavaFX still requires FX-thread updates, so it does not remove the need for `Task`. Rejected for the UI layer, possible later for batch jobs.
 
 ## Related
 

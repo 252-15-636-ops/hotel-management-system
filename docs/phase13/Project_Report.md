@@ -9,7 +9,7 @@ Written for: the OOP Lab evaluator and team members.
 
 ## 1. Cover
 
-**Hotel Management System (HMS)**: a desktop application for a single hotel, built with Java 21, JavaFX 21, MySQL 8, JDBC and Maven.
+**Hotel Management System (HMS)**: a desktop application for a single hotel, built with Java 25, JavaFX 25, MySQL 8, JDBC and Maven.
 
 ## 2. Abstract
 
@@ -140,7 +140,7 @@ Total: 69 tests, all passing.
 
 ## 16. EA1 and EA2
 
-**EA1 (resources).** JavaFX 21 (desktop UI and charts), MySQL 8.4 (storage and transactions), JDBC with MySQL Connector/J 8.4, HikariCP 5.1 (connection pool), Maven 3.9 (build and dependencies), jBCrypt (password hashing), OpenPDF (PDF export), JUnit 5 (tests), Git and GitHub (version control), Mermaid (diagrams), IntelliJ IDEA or NetBeans (development).
+**EA1 (resources).** JavaFX 25 (desktop UI and charts), MySQL 8.4 (storage and transactions), JDBC with MySQL Connector/J 8.4, HikariCP 5.1 (connection pool), Maven 3.9 (build and dependencies), jBCrypt (password hashing), OpenPDF (PDF export), JUnit 5 (tests), Git and GitHub (version control), Mermaid (diagrams), IntelliJ IDEA or NetBeans (development).
 
 **EA2 (stakeholders).** Hotel management, receptionist, housekeeping, accountant, restaurant staff and guests. Their requirements and workflows are in [Phase 1, sections 8 and 15](../phase1/Phase1_Requirements_and_Planning.md). The feedback loop (scripted role walkthroughs) is planned but has not yet been run with real users. That step needs the team and a classmate playing each role.
 
@@ -181,7 +181,7 @@ The conflict test resolved 50 simultaneous bookings in under 130 ms each round. 
 ## 20. References
 
 - Oracle. *Java Platform, Standard Edition 21 Documentation*. https://docs.oracle.com/en/java/javase/21/
-- OpenJFX. *JavaFX 21 Documentation*. https://openjfx.io/
+- OpenJFX. *JavaFX 25 Documentation*. https://openjfx.io/
 - Oracle. *MySQL 8.4 Reference Manual*: InnoDB locking, transaction isolation, check constraints. https://dev.mysql.com/doc/refman/8.4/en/
 - MySQL Connector/J Developer Guide. https://dev.mysql.com/doc/connector-j/8.4/en/
 - HikariCP. https://github.com/brettwooldridge/HikariCP

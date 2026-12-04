@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('My account')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: flash}"></div>
+  <h2>Change my password</h2>
+  <form class="card form" method="post" th:action="@{/admin/account/password}">
+    <div><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
+    <div><label for="next">New password</label><input id="next" name="next" type="password" autocomplete="new-password" required></div>
+    <div><label for="confirm">Confirm new password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" required></div>
+    <div><button class="btn" type="submit">Change password</button></div>
+  </form>
+  <p class="note">The new password must be at least 8 characters, with a letter and a digit.</p>
+</main>
+</body>
+</html>

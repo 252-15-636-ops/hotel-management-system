@@ -1,8 +1,13 @@
 # Hotel Management System
 
-A desktop hotel management application: rooms, guests, reservations, check-in and check-out, billing, payments, refunds, housekeeping, restaurant orders, staff, inventory and reports.
+A hotel management system for rooms, reservations, check-in and check-out, billing, payments, housekeeping, restaurant, staff, inventory and reports.
 
-Built for the OOP Lab Complex Engineering Problem with **Java 21, JavaFX 21, MySQL 8.4, JDBC, Maven**.
+The project has two parts that share one MySQL database:
+
+| Part | Folder | Technology | Who uses it |
+|------|--------|------------|-------------|
+| Desktop application | `src\` | Java 25, JavaFX, JDBC | Hotel staff (reception, accounts, housekeeping, restaurant, manager, administrator) |
+| Web application | `hotel-web\` | Java 25, Spring Boot 3.5, Spring Security, Thymeleaf | Customers (register, search, book, pay) and the administrator (admin panel) |
 
 ## Documentation
 
@@ -12,81 +17,79 @@ Built for the OOP Lab Complex Engineering Problem with **Java 21, JavaFX 21, MyS
 | UML diagrams | [docs/uml](docs/uml/README.md) |
 | Engineering decisions (ADRs) | [docs/adr](docs/adr/README.md) |
 | Database schema, setup, demo data | [database/README.md](database/README.md) |
-| Setup and build | [docs/phase4](docs/phase4/Phase4_Setup_and_Verification.md) |
+| Desktop setup and build | [docs/phase4](docs/phase4/Phase4_Setup_and_Verification.md) |
 | Test and performance report | [docs/phase12](docs/phase12/Phase12_Test_Report.md) |
 | Project report | [docs/phase13](docs/phase13/Project_Report.md) |
 | Presentation outline | [docs/phase13](docs/phase13/Presentation_Outline.md) |
+| Complete source code listing | [docs/FULL-SOURCE-CODE.md](docs/FULL-SOURCE-CODE.md) |
 
 ## Requirements
 
-- JDK 21
+- JDK 25
 - Maven 3.9 or newer
-- MySQL 8.0 or 8.4 running locally or on the LAN
+- MySQL 8.0 or 8.4 running locally (or on a server you can reach)
 
-JavaFX is downloaded by Maven. Nothing else needs installing.
+## Set up the database
 
-## Set up
+Run these from the `database` folder, in order, as the MySQL root user:
 
-1. Create the database (run from the `database` folder):
+```
+mysql -u root -p < 01_schema.sql
+mysql -u root -p < 02_reference_data.sql
+mysql -u root -p < 03_sample_data.sql
+mysql -u root -p < 04_web_extensions.sql
+```
+
+`04_web_extensions.sql` adds the customer role, the link between guests and customer accounts, and the hotel contact details used by the web application.
+
+Create the application user described in `database/README.md`.
+
+## Desktop application
+
+1. Copy `db.properties.example` to `%USERPROFILE%\.hotel-management\db.properties` and fill in the database password.
+2. Double-click **`Start Hotel Management.bat`**, or run `mvn javafx:run` in the project folder.
+3. Sign in with a staff account from the demo list in `database/README.md`, for example `reception` / `Reception@123`.
+
+## Web application
+
+1. Copy `hotel-web\config\application.properties` (create it if missing) and set the database password:
 
    ```
-   mysql -u root -p < 01_schema.sql
-   mysql -u root -p < 02_reference_data.sql
-   mysql -u root -p < 03_sample_data.sql
+   spring.datasource.password=your-database-password
    ```
 
-2. Create an application user (see `database/README.md`), then copy `db.properties.example` to:
+   This file is git-ignored; never commit it.
+2. Build the web application once: `mvn -f hotel-web package`
+3. Double-click **`Start Web App.bat`**, or run `java -jar hotel-web\target\hotel-web-1.0.0.jar`.
+4. Open **http://localhost:8080**.
 
-   ```
-   %USERPROFILE%\.hotel-management\db.properties
-   ```
+### Two sign-in areas
 
-   and fill in the password. This file is never committed.
+- **Administrator login** (`/admin-login`): `admin` / `Admin@123`. Opens the admin panel: dashboard, rooms, reservations, users, payments, hotel information, room types, and password change.
+- **Customer login** (`/user-login`): customers create an account on the home page (**Create a customer account**) and then sign in. The customer area lets them view and search rooms, check availability, book a room, view and cancel bookings, and pay.
 
-## Run
+Staff accounts from the desktop application cannot sign in to the web application; they use the customer or administrator login as their role allows (staff roles are refused on both web logins).
 
-```
-mvn javafx:run
-```
+## Tests
 
-Sign in with one of the demo accounts (listed in `database/README.md`), for example `reception` / `Reception@123`.
-
-## Test
-
-```
-mvn test
-```
-
-The database tests run only when `db.properties` exists. They skip themselves otherwise. Test data uses dates in 2030 to 2039 and is removed afterwards.
-
-## Build a runnable jar
-
-```
-mvn package
-java -jar target/hotel-management-system-1.0.0.jar
-```
-
-The JavaFX native libraries in `pom.xml` are for Windows. The jar prints a harmless "Unsupported JavaFX configuration" warning at start-up, because JavaFX is on the classpath rather than the module path.
+- Desktop application: `mvn test` in the project folder (82 tests, including database and GUI tests).
+- Web application: build and run with `mvn -f hotel-web package`, then test the sign-in flows in the browser.
 
 ## Project layout
 
 ```
-src/main/java/com/hotelmanagement/
-  config/       database settings
-  exception/    custom exceptions (HotelException and subclasses)
-  model/        entities, value objects, enums, user and room hierarchies
-  repository/   JDBC repositories and the transaction helper
-  report/       report template, report library, CSV and PDF export
-  security/     BCrypt hashing, sessions, authorization, demo accounts
-  service/      business services (permissions, transactions, audit)
-  thread/       background task runner and scheduled maintenance job
-  ui/           JavaFX shell, sign-in screen and module screens
-src/main/resources/css/app.css
-src/test/java/...   unit, database, concurrency and workflow tests
-database/           SQL scripts and setup guide
-docs/               phase documents, UML, ADRs
+src\main\java\com\hotelmanagement\   desktop application (ui, service, repository, model, security, report)
+src\test\java\...                    desktop tests
+hotel-web\src\main\java\com\hotelweb\   web application (config, security, service, web)
+hotel-web\src\main\resources\        web pages (templates) and style.css
+database\                            SQL scripts, 01 to 04
+docs\                                documents, diagrams, decision records, screenshots
+Start Hotel Management.bat           launcher for the desktop application
+Start Web App.bat                    launcher for the web application
 ```
 
 ## Status
 
-All planned phases are complete. Known gaps are listed in the [project report](docs/phase13/Project_Report.md#18-limitations).
+All planned phases are complete. The web application covers the customer and administrator flows listed above. Known limits are listed in [docs/phase13/Project_Report.md](docs/phase13/Project_Report.md) and the web notes below.
+
+**Web application limits:** payment is recorded on the hotel system but no card is charged; refunds are not available online (a paid booking must be cancelled through the hotel); the web application runs on one computer until it is deployed to a server.

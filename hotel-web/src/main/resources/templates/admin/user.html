@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('User details')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: flash}"></div>
+  <h2 th:text="${u.full_name}">User</h2>
+  <div class="card">
+    <p><b>Username:</b> <span th:text="${u.username}"></span></p>
+    <p><b>Email:</b> <span th:text="${u.email}"></span></p>
+    <p><b>Role:</b> <span th:text="${u.role}"></span></p>
+    <p><b>Status:</b> <span class="badge" th:text="${u.active ? 'Active' : 'Blocked'}"></span></p>
+    <p><b>Registered:</b> <span th:text="${#temporals.format(u.created_at, 'dd MMM yyyy HH:mm')}"></span></p>
+  </div>
+  <h2>Block or unblock</h2>
+  <div class="actions">
+    <form class="inline" method="post" th:action="@{/admin/users/{id}/active(id=${u.id})}" th:if="${u.active}">
+      <input type="hidden" name="active" value="false">
+      <button class="btn btn-danger" type="submit">Block this user</button>
+    </form>
+    <form class="inline" method="post" th:action="@{/admin/users/{id}/active(id=${u.id})}" th:unless="${u.active}">
+      <input type="hidden" name="active" value="true">
+      <button class="btn" type="submit">Unblock this user</button>
+    </form>
+  </div>
+  <p class="actions"><a th:href="@{/admin/users}">Back to users</a></p>
+</main>
+</body>
+</html>
