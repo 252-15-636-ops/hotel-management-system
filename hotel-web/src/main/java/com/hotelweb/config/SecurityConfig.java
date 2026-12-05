@@ -40,7 +40,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/admin-login").permitAll()
                 .requestMatchers("/admin", "/admin/account", "/admin/account/**").hasAnyRole(STAFF_ROLES)
-                .requestMatchers(HttpMethod.GET, "/admin/rooms").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST")
+                .requestMatchers(HttpMethod.GET, "/admin/rooms", "/admin/rooms/{id:[0-9]+}").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST")
                 .requestMatchers("/admin/rooms", "/admin/rooms/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/admin/reservations", "/admin/reservations/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST")
                 .requestMatchers("/admin/payments", "/admin/payments/**").hasAnyRole("ADMIN", "MANAGER", "ACCOUNTANT")

@@ -5,14 +5,54 @@
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
   <div th:replace="~{fragments :: pageTop}"></div>
-  <h2>Rooms</h2>
-  <p class="actions" sec:authorize="hasAnyRole('ADMIN','MANAGER')"><a class="btn" th:href="@{/admin/rooms/new}">Add new room</a></p>
-  <div class="table-wrap">
+  <div class="page-head">
+    <h2>Rooms</h2>
+    <div class="actions">
+      <a class="btn btn-alt" th:href="@{/admin/rooms(q=${q ?: ''},status=${status ?: ''},type=${type ?: ''},floor=${floor ?: ''},view=${view == 'cards' ? 'table' : 'cards'})}"
+         th:text="${view == 'cards' ? 'Table view' : 'Card view'}">Card view</a>
+      <a sec:authorize="hasAnyRole('ADMIN','MANAGER')" class="btn" th:href="@{/admin/rooms/new}">Add new room</a>
+    </div>
+  </div>
+
+  <form method="get" th:action="@{/admin/rooms}" class="card form filters" aria-label="Search and filter rooms">
+    <input type="hidden" name="view" th:value="${view}">
+    <div class="field">
+      <label for="q">Room number or type</label>
+      <input id="q" type="search" name="q" th:value="${q}" placeholder="e.g. 101 or Deluxe">
+    </div>
+    <div class="field">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All statuses</option>
+        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == status}"></option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="type">Room type</label>
+      <select id="type" name="type">
+        <option value="">All types</option>
+        <option th:each="t : ${types}" th:value="${t.code}" th:text="${t.name}" th:selected="${t.code == type}"></option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="floor">Floor</label>
+      <input id="floor" type="number" min="0" name="floor" th:value="${floor}">
+    </div>
+    <div class="field">
+      <button class="btn" type="submit">Apply</button>
+      <p class="hint"><a th:href="@{/admin/rooms(view=${view})}">Clear filters</a></p>
+    </div>
+  </form>
+
+  <p class="note" th:text="${#lists.size(rooms)} + ' room(s) found'">0 rooms found</p>
+
+  <!-- Table view -->
+  <div class="table-wrap" th:if="${view == 'table'}">
     <table>
       <thead><tr><th>Room</th><th>Floor</th><th>Type</th><th>Guests</th><th>Price / night</th><th>Status</th><th>Listed</th><th sec:authorize="hasAnyRole('ADMIN','MANAGER')">Actions</th></tr></thead>
       <tbody>
         <tr th:each="r : ${rooms}">
-          <td th:text="${r.room_number}"></td>
+          <td><a th:href="@{/admin/rooms/{id}(id=${r.id})}" th:text="${r.room_number}"></a></td>
           <td th:text="${r.floor}"></td>
           <td th:text="${r.category}"></td>
           <td th:text="${r.capacity}"></td>
@@ -22,19 +62,34 @@
           <td sec:authorize="hasAnyRole('ADMIN','MANAGER')">
             <a th:href="@{/admin/rooms/{id}/edit(id=${r.id})}">Edit</a>
             <form class="inline" method="post" th:action="@{/admin/rooms/{id}/availability(id=${r.id})}">
-              <select name="status" style="width:auto;display:inline-block">
+              <select name="status" style="width:auto;display:inline-block" aria-label="Availability">
                 <option value="AVAILABLE" th:selected="${r.status == 'AVAILABLE'}">Available</option>
                 <option value="MAINTENANCE" th:selected="${r.status == 'MAINTENANCE'}">Maintenance</option>
               </select>
-              <button class="btn btn-alt" type="submit">Set</button>
+              <button class="btn btn-alt btn-sm" type="submit">Set</button>
             </form>
             <form class="inline" method="post" th:action="@{/admin/rooms/{id}/delete(id=${r.id})}">
-              <button class="btn btn-danger" type="submit">Delete</button>
+              <button class="btn btn-danger btn-sm" type="submit">Delete</button>
             </form>
           </td>
         </tr>
+        <tr th:if="${#lists.isEmpty(rooms)}"><td colspan="8" class="empty"><strong>No rooms match</strong>Try a different search or clear the filters.</td></tr>
       </tbody>
     </table>
+  </div>
+
+  <!-- Card view -->
+  <div class="room-cards" th:if="${view == 'cards'}">
+    <div class="card room-card" th:each="r : ${rooms}">
+      <div class="room-card-head">
+        <a class="room-number" th:href="@{/admin/rooms/{id}(id=${r.id})}" th:text="${r.room_number}">101</a>
+        <span class="badge" th:attr="data-status=${r.status}" th:text="${r.status}"></span>
+      </div>
+      <p class="note" th:text="${r.category} + ' · floor ' + ${r.floor}">Deluxe · floor 1</p>
+      <p><strong th:text="${#numbers.formatDecimal(r.price_per_night, 1, 'COMMA', 2, 'POINT')}">0.00</strong> per night · <span th:text="${r.capacity}">2</span> guests</p>
+      <p class="actions"><a class="btn btn-alt btn-sm" th:href="@{/admin/rooms/{id}(id=${r.id})}">Details</a></p>
+    </div>
+    <p class="empty" th:if="${#lists.isEmpty(rooms)}"><strong>No rooms match</strong>Try a different search or clear the filters.</p>
   </div>
 <div th:replace="~{fragments :: footer}"></div>
 </main>

@@ -21,6 +21,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 /** Administrator panel: dashboard, rooms, reservations, users, payments, hotel information, room types, account. */
@@ -92,10 +93,38 @@ public class AdminController {
 
     // ---- rooms --------------------------------------------------------------------------
 
+    /** Room list with search, filters and a table or card view. */
     @GetMapping("/admin/rooms")
-    public String rooms(Model model) {
-        model.addAttribute("rooms", admin.rooms());
+    public String rooms(@RequestParam(required = false) String q, @RequestParam(required = false) String status,
+                        @RequestParam(required = false) String type, @RequestParam(required = false) Integer floor,
+                        @RequestParam(required = false, defaultValue = "table") String view, Model model) {
+        model.addAttribute("rooms", admin.rooms(q, blankToNull(status), blankToNull(type), floor));
+        model.addAttribute("q", q);
+        model.addAttribute("status", blankToNull(status));
+        model.addAttribute("type", blankToNull(type));
+        model.addAttribute("floor", floor);
+        model.addAttribute("view", "cards".equals(view) ? "cards" : "table");
+        model.addAttribute("statuses", List.of("AVAILABLE", "RESERVED", "OCCUPIED", "CLEANING", "MAINTENANCE"));
+        model.addAttribute("types", admin.roomTypes());
         return "admin/rooms";
+    }
+
+    /** Read-only room details: calendar, current guest, upcoming bookings, history and housekeeping. */
+    @GetMapping("/admin/rooms/{id:[0-9]+}")
+    public String roomDetail(@PathVariable long id, Model model) {
+        LocalDate today = analytics.today();
+        model.addAttribute("room", admin.roomDetail(id));
+        model.addAttribute("calendar", admin.roomCalendar(id, today, 60));
+        model.addAttribute("guest", admin.currentGuest(id));
+        model.addAttribute("upcoming", admin.upcomingBookings(id));
+        model.addAttribute("history", admin.roomHistory(id));
+        model.addAttribute("housekeeping", admin.housekeeping(id));
+        model.addAttribute("maintenance", admin.openMaintenance(id));
+        return "admin/room-detail";
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     @GetMapping("/admin/rooms/new")

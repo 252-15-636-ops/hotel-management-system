@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -151,6 +152,135 @@ public class AdminService {
                   FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id
                  ORDER BY r.room_number
                 """);
+    }
+
+    /** Room list with optional search (number or type name), status, room type code and floor. */
+    public List<Map<String, Object>> rooms(String q, String status, String type, Integer floor) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT r.id, r.room_number, r.floor, rt.code AS type_code, rt.name AS category, r.capacity,
+                       r.bed_configuration, r.price_per_night, r.status, r.active, r.description
+                  FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id WHERE 1 = 1
+                """);
+        List<Object> params = new java.util.ArrayList<>();
+        if (q != null && !q.isBlank()) {
+            sql.append(" AND (r.room_number LIKE ? OR rt.name LIKE ?)");
+            params.add("%" + q.trim() + "%");
+            params.add("%" + q.trim() + "%");
+        }
+        if (status != null && !status.isBlank()) {
+            sql.append(" AND r.status = ?");
+            params.add(status);
+        }
+        if (type != null && !type.isBlank()) {
+            sql.append(" AND rt.code = ?");
+            params.add(type);
+        }
+        if (floor != null) {
+            sql.append(" AND r.floor = ?");
+            params.add(floor);
+        }
+        sql.append(" ORDER BY r.room_number");
+        return jdbc.queryForList(sql.toString(), params.toArray());
+    }
+
+    public Map<String, Object> roomDetail(long id) {
+        return jdbc.queryForMap("""
+                SELECT r.id, r.room_number, r.floor, rt.code AS type_code, rt.name AS type_name, r.capacity,
+                       r.bed_configuration, r.price_per_night, r.status, r.active, r.description
+                  FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id WHERE r.id = ?
+                """, id);
+    }
+
+    /**
+     * One row per day for the next {@code days} days, starting today (hotel date).
+     * state is: checkin, checkout, booked or free. A check-in or check-out day is marked even if it is not a booked night.
+     */
+    public List<Map<String, Object>> roomCalendar(long roomId, LocalDate from, int days) {
+        LocalDate to = from.plusDays(days - 1L);
+        Map<LocalDate, String> booked = new java.util.HashMap<>();
+        for (Map<String, Object> row : jdbc.queryForList("""
+                SELECT rn.stay_date, r.confirmation_number
+                  FROM room_nights rn JOIN reservations r ON r.id = rn.reservation_id
+                 WHERE rn.room_id = ? AND rn.stay_date BETWEEN ? AND ?
+                """, roomId, from, to)) {
+            booked.put(((java.sql.Date) row.get("stay_date")).toLocalDate(), (String) row.get("confirmation_number"));
+        }
+        java.util.Set<LocalDate> checkIns = new java.util.HashSet<>();
+        java.util.Set<LocalDate> checkOuts = new java.util.HashSet<>();
+        for (Map<String, Object> row : jdbc.queryForList("""
+                SELECT r.check_in_date, r.check_out_date
+                  FROM reservation_rooms rr JOIN reservations r ON r.id = rr.reservation_id
+                 WHERE rr.room_id = ? AND r.status NOT IN ('CANCELLED','NO_SHOW')
+                   AND (r.check_in_date BETWEEN ? AND ? OR r.check_out_date BETWEEN ? AND ?)
+                """, roomId, from, to, from, to)) {
+            checkIns.add(((java.sql.Date) row.get("check_in_date")).toLocalDate());
+            checkOuts.add(((java.sql.Date) row.get("check_out_date")).toLocalDate());
+        }
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            String state = checkIns.contains(d) ? "checkin" : checkOuts.contains(d) ? "checkout" : booked.containsKey(d) ? "booked" : "free";
+            Map<String, Object> day = new java.util.LinkedHashMap<>();
+            day.put("date", d);
+            day.put("day", d.getDayOfMonth());
+            day.put("weekday", d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH));
+            day.put("state", state);
+            day.put("booking", booked.get(d));
+            out.add(day);
+        }
+        return out;
+    }
+
+    /** The guest in the room right now (status CHECKED_IN), or null. */
+    public Map<String, Object> currentGuest(long roomId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT r.id, r.confirmation_number, g.full_name, g.phone, r.check_in_date, r.check_out_date
+                  FROM reservation_rooms rr
+                  JOIN reservations r ON r.id = rr.reservation_id
+                  JOIN guests g ON g.id = r.guest_id
+                 WHERE rr.room_id = ? AND r.status = 'CHECKED_IN'
+                 LIMIT 1
+                """, roomId);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    /** Future or current bookings for the room, earliest first. */
+    public List<Map<String, Object>> upcomingBookings(long roomId) {
+        return jdbc.queryForList("""
+                SELECT r.id, r.confirmation_number, g.full_name AS guest, r.check_in_date, r.check_out_date, r.status
+                  FROM reservation_rooms rr
+                  JOIN reservations r ON r.id = rr.reservation_id
+                  JOIN guests g ON g.id = r.guest_id
+                 WHERE rr.room_id = ? AND r.check_out_date >= CURDATE()
+                   AND r.status IN ('PENDING','CONFIRMED','CHECKED_IN')
+                 ORDER BY r.check_in_date, r.id LIMIT 20
+                """, roomId);
+    }
+
+    /** Number of bookings and revenue for the room. Revenue = nightly rate x nights, for bookings that were not cancelled. */
+    public Map<String, Object> roomHistory(long roomId) {
+        return jdbc.queryForMap("""
+                SELECT COUNT(DISTINCT r.id) AS bookings,
+                       COALESCE(SUM(rr.nightly_rate * DATEDIFF(r.check_out_date, r.check_in_date)), 0) AS revenue
+                  FROM reservation_rooms rr
+                  JOIN reservations r ON r.id = rr.reservation_id
+                 WHERE rr.room_id = ? AND r.status IN ('CONFIRMED','CHECKED_IN','CHECKED_OUT')
+                """, roomId);
+    }
+
+    /** Recent housekeeping tasks for the room (empty if none). */
+    public List<Map<String, Object>> housekeeping(long roomId) {
+        return jdbc.queryForList("""
+                SELECT task_type, status, scheduled_date, completed_at, notes
+                  FROM housekeeping_tasks WHERE room_id = ? ORDER BY scheduled_date DESC, id DESC LIMIT 10
+                """, roomId);
+    }
+
+    /** Maintenance requests that are not resolved yet. */
+    public List<Map<String, Object>> openMaintenance(long roomId) {
+        return jdbc.queryForList("""
+                SELECT priority, status, description, created_at
+                  FROM maintenance_requests WHERE room_id = ? AND status <> 'RESOLVED' ORDER BY created_at DESC
+                """, roomId);
     }
 
     public Map<String, Object> room(long id) {
