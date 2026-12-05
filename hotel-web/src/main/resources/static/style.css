@@ -151,7 +151,7 @@ main {
   margin: 0 auto;
   padding: var(--s5);
 }
-.top.admin ~ main { margin-left: var(--sidebar); max-width: none; width: auto; min-width: 0; }
+.top.admin ~ main { margin-left: var(--sidebar); max-width: none; width: auto; min-width: 0; margin-right: 0; }
 
 /* ---------- page headers and breadcrumbs ---------- */
 
