@@ -16,12 +16,13 @@
           <td th:text="${#numbers.formatDecimal(p.amount, 1, 'COMMA', 2, 'POINT')}"></td>
           <td th:text="${p.method}"></td>
           <td th:text="${p.reference}"></td>
-          <td><span class="badge" th:text="${p.status}"></span></td>
+          <td><span class="badge" th:attr="data-status=${p.status}" th:text="${p.status}"></span></td>
         </tr>
         <tr th:if="${#lists.isEmpty(payments)}"><td colspan="7">No payments yet.</td></tr>
       </tbody>
     </table>
   </div>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

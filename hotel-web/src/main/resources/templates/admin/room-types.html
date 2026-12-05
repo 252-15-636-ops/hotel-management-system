@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Room types</h2>
   <div class="table-wrap">
     <table>
@@ -41,6 +41,7 @@
     <div style="grid-column: 1 / -1"><label for="newDesc">Description</label><input id="newDesc" name="description"></div>
     <div><button class="btn" type="submit">Add room type</button></div>
   </form>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

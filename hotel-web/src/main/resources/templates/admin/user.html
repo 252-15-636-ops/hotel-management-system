@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2 th:text="${u.full_name}">User</h2>
   <div class="card">
     <p><b>Username:</b> <span th:text="${u.username}"></span></p>
@@ -25,6 +25,7 @@
     </form>
   </div>
   <p class="actions"><a th:href="@{/admin/users}">Back to users</a></p>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

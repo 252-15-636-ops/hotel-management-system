@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Reservations</h2>
   <form method="get" th:action="@{/admin/reservations}" class="card form" style="margin-bottom:12px">
     <div><label for="status">Filter by status</label>
@@ -26,12 +26,13 @@
           <td th:text="${r.rooms}"></td>
           <td th:text="${#dates.format(r.check_in_date, 'dd MMM yyyy')}"></td>
           <td th:text="${#dates.format(r.check_out_date, 'dd MMM yyyy')}"></td>
-          <td><span class="badge" th:text="${r.status}"></span></td>
+          <td><span class="badge" th:attr="data-status=${r.status}" th:text="${r.status}"></span></td>
         </tr>
         <tr th:if="${#lists.isEmpty(reservations)}"><td colspan="6">No reservations</td></tr>
       </tbody>
     </table>
   </div>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

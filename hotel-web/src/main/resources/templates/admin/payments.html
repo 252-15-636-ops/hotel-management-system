@@ -4,6 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Payments</h2>
   <div class="grid" style="margin-bottom:12px">
     <div class="card stat"><b th:text="${#numbers.formatDecimal(revenue, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>total revenue</span></div>
@@ -20,12 +21,13 @@
           <td th:text="${#numbers.formatDecimal(p.amount, 1, 'COMMA', 2, 'POINT')}"></td>
           <td th:text="${p.method}"></td>
           <td th:text="${p.reference}"></td>
-          <td><span class="badge" th:text="${p.status}"></span></td>
+          <td><span class="badge" th:attr="data-status=${p.status}" th:text="${p.status}"></span></td>
         </tr>
         <tr th:if="${#lists.isEmpty(payments)}"><td colspan="8">No payments yet</td></tr>
       </tbody>
     </table>
   </div>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

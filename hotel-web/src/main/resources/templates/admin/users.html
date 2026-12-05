@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Users</h2>
   <form method="get" th:action="@{/admin/users}" class="card form" style="margin-bottom:12px">
     <div><label for="q">Search by name, username or email</label><input id="q" name="q" th:value="${q}"></div>
@@ -26,6 +26,7 @@
       </tbody>
     </table>
   </div>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

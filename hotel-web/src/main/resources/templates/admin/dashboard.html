@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Dashboard</h2>
   <div class="grid">
     <div class="card stat"><b th:text="${d.total_rooms}">0</b><span>total rooms</span></div>
@@ -25,12 +25,13 @@
           <td th:text="${r.guest}"></td>
           <td th:text="${r.rooms}"></td>
           <td th:text="${#dates.format(r.check_in_date, 'dd MMM yyyy')}"></td>
-          <td><span class="badge" th:text="${r.status}"></span></td>
+          <td><span class="badge" th:attr="data-status=${r.status}" th:text="${r.status}"></span></td>
         </tr>
         <tr th:if="${#lists.isEmpty(recent)}"><td colspan="5">No reservations yet</td></tr>
       </tbody>
     </table>
   </div>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

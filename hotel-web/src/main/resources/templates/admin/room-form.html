@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Add new room</h2>
   <form class="card form" method="post" th:action="@{/admin/rooms/new}">
     <div><label for="roomNumber">Room number</label><input id="roomNumber" name="roomNumber" required></div>
@@ -21,6 +21,7 @@
     <div><button class="btn" type="submit">Add room</button></div>
   </form>
   <p class="actions"><a th:href="@{/admin/rooms}">Back to rooms</a></p>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

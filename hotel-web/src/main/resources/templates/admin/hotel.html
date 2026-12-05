@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Hotel information</h2>
   <form class="card form" method="post" th:action="@{/admin/hotel}">
     <div><label for="name">Hotel name</label><input id="name" name="name" th:value="${info['hotel.name']}" required></div>
@@ -15,6 +15,7 @@
     <div><button class="btn" type="submit">Save hotel information</button></div>
   </form>
   <p class="note">Room prices are changed on the Rooms page, and room type prices on the Room types page.</p>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

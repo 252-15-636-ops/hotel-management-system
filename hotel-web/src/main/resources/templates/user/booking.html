@@ -12,13 +12,13 @@
     <p><b>Dates:</b>
       <span th:text="${#dates.format(b.check_in_date, 'dd MMM yyyy')}"></span> to
       <span th:text="${#dates.format(b.check_out_date, 'dd MMM yyyy')}"></span></p>
-    <p><b>Status:</b> <span class="badge" th:text="${b.status}"></span></p>
+    <p><b>Status:</b> <span class="badge" th:attr="data-status=${b.status}" th:text="${b.status}"></span></p>
     <p><b>Room charge:</b> <span th:text="${#numbers.formatDecimal(b.room_charge, 1, 'COMMA', 2, 'POINT')}"></span></p>
   </div>
 
   <div class="card" style="margin-top:16px" th:if="${bill != null}">
     <h2 style="margin-top:0">Bill</h2>
-    <p><b>Invoice:</b> <span th:text="${bill.invoice_number}"></span> · <span class="badge" th:text="${bill.status}"></span></p>
+    <p><b>Invoice:</b> <span th:text="${bill.invoice_number}"></span> · <span class="badge" th:attr="data-status=${bill.status}" th:text="${bill.status}"></span></p>
     <p>Total: <span th:text="${#numbers.formatDecimal(bill.total_amount, 1, 'COMMA', 2, 'POINT')}"></span> ·
        Paid: <span th:text="${#numbers.formatDecimal(bill.paid_amount, 1, 'COMMA', 2, 'POINT')}"></span> ·
        Balance: <b th:text="${#numbers.formatDecimal(bill.balance_due, 1, 'COMMA', 2, 'POINT')}"></b></p>
@@ -45,6 +45,7 @@
   </div>
 
   <p class="actions"><a class="btn btn-alt" th:href="@{/user/bookings}">Back to my bookings</a></p>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

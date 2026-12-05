@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Rooms</h2>
   <p class="actions" sec:authorize="hasAnyRole('ADMIN','MANAGER')"><a class="btn" th:href="@{/admin/rooms/new}">Add new room</a></p>
   <div class="table-wrap">
@@ -17,7 +17,7 @@
           <td th:text="${r.category}"></td>
           <td th:text="${r.capacity}"></td>
           <td th:text="${#numbers.formatDecimal(r.price_per_night, 1, 'COMMA', 2, 'POINT')}"></td>
-          <td><span class="badge" th:text="${r.status}"></span></td>
+          <td><span class="badge" th:attr="data-status=${r.status}" th:text="${r.status}"></span></td>
           <td th:text="${r.active ? 'Yes' : 'No'}"></td>
           <td sec:authorize="hasAnyRole('ADMIN','MANAGER')">
             <a th:href="@{/admin/rooms/{id}/edit(id=${r.id})}">Edit</a>
@@ -36,6 +36,7 @@
       </tbody>
     </table>
   </div>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

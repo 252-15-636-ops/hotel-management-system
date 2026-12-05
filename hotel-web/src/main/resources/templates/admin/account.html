@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Change my password</h2>
   <form class="card form" method="post" th:action="@{/admin/account/password}">
     <div><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
@@ -13,6 +13,7 @@
     <div><button class="btn" type="submit">Change password</button></div>
   </form>
   <p class="note">The new password must be at least 8 characters, with a letter and a digit.</p>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

@@ -26,6 +26,10 @@ public class AdminService {
         return jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
     }
 
+    public String fullNameFor(String username) {
+        return jdbc.queryForObject("SELECT COALESCE(full_name, username) FROM users WHERE username = ?", String.class, username);
+    }
+
     // ---- dashboard ----------------------------------------------------------------------
 
     public Map<String, Object> dashboard() {

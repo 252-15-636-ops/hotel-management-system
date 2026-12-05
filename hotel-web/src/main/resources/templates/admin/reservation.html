@@ -4,14 +4,14 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2 th:text="'Reservation ' + ${r.confirmation_number}">Reservation</h2>
 
   <div class="card">
     <p><b>Guest:</b> <span th:text="${r.guest}"></span> · <span th:text="${r.phone}"></span> · <span th:text="${r.email}"></span></p>
     <p><b>Dates:</b> <span th:text="${#dates.format(r.check_in_date, 'dd MMM yyyy')}"></span> to
        <span th:text="${#dates.format(r.check_out_date, 'dd MMM yyyy')}"></span> · <b>Guests:</b> <span th:text="${r.adults}"></span></p>
-    <p><b>Status:</b> <span class="badge" th:text="${r.status}"></span></p>
+    <p><b>Status:</b> <span class="badge" th:attr="data-status=${r.status}" th:text="${r.status}"></span></p>
     <p th:if="${r.cancellation_reason}"><b>Reason:</b> <span th:text="${r.cancellation_reason}"></span></p>
     <p><b>Rooms:</b>
       <span th:each="rm, st : ${rooms}"><span th:text="${rm.room_number}"></span><span th:if="${!st.last}">, </span></span>
@@ -48,6 +48,7 @@
   </div>
 
   <p class="actions"><a th:href="@{/admin/reservations}">Back to reservations</a></p>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Accountant dashboard</h2>
   <div class="grid">
     <div class="card stat"><b th:text="${#numbers.formatDecimal(collected_today, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>collected today</span></div>
@@ -27,7 +27,7 @@
           <td th:text="${#numbers.formatDecimal(b.total_amount, 1, 'COMMA', 2, 'POINT')}"></td>
           <td th:text="${#numbers.formatDecimal(b.paid_amount, 1, 'COMMA', 2, 'POINT')}"></td>
           <td th:text="${#numbers.formatDecimal(b.balance_due, 1, 'COMMA', 2, 'POINT')}"></td>
-          <td><span class="badge" th:text="${b.status}"></span></td>
+          <td><span class="badge" th:attr="data-status=${b.status}" th:text="${b.status}"></span></td>
         </tr>
         <tr th:if="${#lists.isEmpty(balance_list)}"><td colspan="7">No invoices with a balance</td></tr>
       </tbody>
@@ -46,12 +46,13 @@
           <td th:text="${p.guest}"></td>
           <td th:text="${#numbers.formatDecimal(p.amount, 1, 'COMMA', 2, 'POINT')}"></td>
           <td th:text="${p.method}"></td>
-          <td><span class="badge" th:text="${p.status}"></span></td>
+          <td><span class="badge" th:attr="data-status=${p.status}" th:text="${p.status}"></span></td>
         </tr>
         <tr th:if="${#lists.isEmpty(latest_payments)}"><td colspan="7">No payments yet</td></tr>
       </tbody>
     </table>
   </div>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

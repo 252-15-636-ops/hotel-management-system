@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
 <main>
-  <div th:replace="~{fragments :: flash}"></div>
+  <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Reception dashboard</h2>
   <div class="grid">
     <div class="card stat"><b th:text="${arrivals_today}">0</b><span>arrivals today</span></div>
@@ -24,7 +24,7 @@
           <td th:text="${r.guest}"></td>
           <td th:text="${r.rooms}"></td>
           <td th:text="${#dates.format(r.check_out_date, 'dd MMM yyyy')}"></td>
-          <td><span class="badge" th:text="${r.status}"></span></td>
+          <td><span class="badge" th:attr="data-status=${r.status}" th:text="${r.status}"></span></td>
         </tr>
         <tr th:if="${#lists.isEmpty(arrivals_list)}"><td colspan="5">No arrivals today</td></tr>
       </tbody>
@@ -41,7 +41,7 @@
           <td th:text="${r.guest}"></td>
           <td th:text="${r.rooms}"></td>
           <td th:text="${#dates.format(r.check_in_date, 'dd MMM yyyy')}"></td>
-          <td><span class="badge" th:text="${r.status}"></span></td>
+          <td><span class="badge" th:attr="data-status=${r.status}" th:text="${r.status}"></span></td>
         </tr>
         <tr th:if="${#lists.isEmpty(departures_list)}"><td colspan="5">No departures today</td></tr>
       </tbody>
@@ -63,6 +63,7 @@
       </tbody>
     </table>
   </div>
+<div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>
 </html>

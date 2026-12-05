@@ -33,6 +33,12 @@ public class AdminController {
             "RECEPTIONIST", "Receptionist",
             "ACCOUNTANT", "Accountant");
 
+    /** The signed-in person's full name, shown in the sidebar. */
+    @ModelAttribute("userName")
+    public String userName(@AuthenticationPrincipal UserDetails me) {
+        return admin.fullNameFor(me.getUsername());
+    }
+
     /** The signed-in staff member's role, added to every admin page for the top bar. */
     @ModelAttribute("roleLabel")
     public String roleLabel(@AuthenticationPrincipal UserDetails me) {
