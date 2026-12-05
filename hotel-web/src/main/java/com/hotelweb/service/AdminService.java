@@ -45,6 +45,18 @@ public class AdminService {
                 """);
     }
 
+    /**
+     * Numbers for the generic dashboard (roles without their own page). The page shows only the cards
+     * that the role's permissions allow, so the numbers here are not shown to everyone.
+     */
+    public Map<String, Object> genericDashboard() {
+        Map<String, Object> m = new java.util.LinkedHashMap<>(managerDashboard());
+        m.put("checked_in", count("SELECT COUNT(*) FROM reservations WHERE status = 'CHECKED_IN'"));
+        m.put("users_active", count("SELECT COUNT(*) FROM users WHERE active = 1"));
+        m.put("roles_count", count("SELECT COUNT(*) FROM roles"));
+        return m;
+    }
+
     // ---- role dashboards (manager, receptionist, accountant) ---------------------------------
     // Every query below uses fixed SQL text. Nothing from the user goes into the SQL.
 
@@ -394,18 +406,27 @@ public class AdminService {
     // ---- users ------------------------------------------------------------------------------
 
     public List<Map<String, Object>> users(String search) {
+        return users(search, null);
+    }
+
+    /** Users matching a search (username, full name or email) and optionally one role code. */
+    public List<Map<String, Object>> users(String search, String roleCode) {
         String like = search == null || search.isBlank() ? null : "%" + search.trim() + "%";
+        String role = roleCode == null || roleCode.isBlank() ? null : roleCode;
         return jdbc.queryForList("""
-                SELECT u.id, u.username, u.full_name, u.email, r.name AS role, u.active, u.last_login_at, u.created_at
+                SELECT u.id, u.username, u.full_name, u.email, r.code AS role_code, r.name AS role, u.active,
+                       u.last_login_at, u.created_at
                   FROM users u JOIN roles r ON r.id = u.role_id
                  WHERE (? IS NULL OR u.username LIKE ? OR u.full_name LIKE ? OR u.email LIKE ?)
+                   AND (? IS NULL OR r.code = ?)
                  ORDER BY u.created_at DESC, u.id DESC
-                """, like, like, like, like);
+                """, like, like, like, like, role, role);
     }
 
     public Map<String, Object> user(long id) {
         return jdbc.queryForMap("""
-                SELECT u.id, u.username, u.full_name, u.email, r.name AS role, u.active, u.last_login_at, u.created_at
+                SELECT u.id, u.username, u.full_name, u.email, r.code AS role_code, r.name AS role, u.active,
+                       u.last_login_at, u.created_at, u.must_change_password
                   FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ?
                 """, id);
     }
@@ -415,7 +436,9 @@ public class AdminService {
         if (adminId == userId && !active) {
             throw new BookingException("You cannot block your own account");
         }
+        Map<String, Object> u = user(userId);
         jdbc.update("UPDATE users SET active = ?, failed_attempts = 0, locked_until = NULL WHERE id = ?", active, userId);
+        audit(adminId, active ? "USER_UNBLOCKED" : "USER_BLOCKED", "users", userId, "username=" + u.get("username"));
     }
 
     // ---- payments ---------------------------------------------------------------------------
@@ -500,13 +523,240 @@ public class AdminService {
         if (!encoder.matches(current, hash)) {
             throw new BookingException("The current password is wrong");
         }
-        if (!next.equals(confirm)) {
+        checkNewPassword(next, confirm);
+        jdbc.update("UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?", encoder.encode(next), adminId);
+        audit(adminId, "PASSWORD_CHANGED", "users", adminId, "own password changed");
+    }
+
+    /** The password rule used everywhere in the portal: at least 8 characters, with a letter and a digit. */
+    static void checkNewPassword(String next, String confirm) {
+        if (next == null || !next.equals(confirm)) {
             throw new BookingException("The new passwords do not match");
         }
         if (next.length() < 8 || !next.matches(".*[A-Za-z].*") || !next.matches(".*\\d.*")) {
             throw new BookingException("The new password must be at least 8 characters with a letter and a digit");
         }
-        jdbc.update("UPDATE users SET password_hash = ? WHERE id = ?", encoder.encode(next), adminId);
+    }
+
+    // ---- audit log -----------------------------------------------------------------------------
+
+    /** Writes one row to audit_logs (append-only). Never put passwords or hashes in the detail text. */
+    public void audit(long adminId, String action, String entityType, long entityId, String detail) {
+        jdbc.update("""
+                INSERT INTO audit_logs (user_id, username_snapshot, action, entity_type, entity_id, detail)
+                VALUES (?, (SELECT username FROM users WHERE id = ?), ?, ?, ?, ?)
+                """, adminId, adminId, action, entityType, entityId, detail);
+    }
+
+    // ---- roles and web permissions -------------------------------------------------------------
+
+    /** Built-in roles: ADMIN and CUSTOMER cannot be renamed or deleted. */
+    static final java.util.Set<String> PROTECTED_ROLES = java.util.Set.of("ADMIN", "CUSTOMER");
+
+    /** Roles the desktop application knows. They cannot be deleted, or the desktop app would lose them. */
+    static final java.util.Set<String> DESKTOP_ROLES = java.util.Set.of(
+            "ADMIN", "MANAGER", "RECEPTIONIST", "ACCOUNTANT", "HOUSEKEEPING", "RESTAURANT", "CUSTOMER");
+
+    private static final java.util.regex.Pattern ROLE_CODE = java.util.regex.Pattern.compile("[A-Z][A-Z_]{2,29}");
+
+    public List<Map<String, Object>> roles() {
+        return jdbc.queryForList("""
+                SELECT r.id, r.code, r.name, r.description,
+                       (SELECT COUNT(*) FROM users u WHERE u.role_id = r.id) AS users,
+                       (SELECT COUNT(*) FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
+                         WHERE rp.role_id = r.id AND LEFT(p.code, 4) = 'WEB_') AS web_permissions
+                  FROM roles r ORDER BY r.id
+                """);
+    }
+
+    public Map<String, Object> role(long id) {
+        return jdbc.queryForMap("SELECT id, code, name, description FROM roles WHERE id = ?", id);
+    }
+
+    /** All web permissions, in a fixed order. */
+    public List<Map<String, Object>> webPermissions() {
+        return jdbc.queryForList("SELECT id, code, description FROM permissions WHERE LEFT(code, 4) = 'WEB_' ORDER BY code");
+    }
+
+    public java.util.Set<String> rolePermissionCodes(long roleId) {
+        return new java.util.TreeSet<>(jdbc.queryForList("""
+                SELECT p.code FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
+                 WHERE rp.role_id = ? AND LEFT(p.code, 4) = 'WEB_'
+                """, String.class, roleId));
+    }
+
+    public boolean isProtectedRole(String code) {
+        return PROTECTED_ROLES.contains(code);
+    }
+
+    /** Only roles the desktop application does not know (custom roles) can be deleted. */
+    public boolean isDeletableRole(String code) {
+        return !DESKTOP_ROLES.contains(code);
+    }
+
+    @Transactional
+    public void createRole(long adminId, String code, String name, String description, java.util.Collection<String> permissions) {
+        String c = code == null ? "" : code.trim().toUpperCase(java.util.Locale.ROOT).replace(' ', '_');
+        if (!ROLE_CODE.matcher(c).matches()) {
+            throw new BookingException("Role code: 3 to 30 capital letters or underscores, starting with a letter (for example SUPERVISOR)");
+        }
+        if (name == null || name.isBlank()) {
+            throw new BookingException("Role name is required");
+        }
+        Long exists = jdbc.queryForObject("SELECT COUNT(*) FROM roles WHERE code = ?", Long.class, c);
+        if (exists != null && exists > 0) {
+            throw new BookingException("A role with code " + c + " already exists");
+        }
+        jdbc.update("INSERT INTO roles (code, name, description) VALUES (?, ?, ?)", c, name.trim(), blankToNull(description));
+        long id = jdbc.queryForObject("SELECT id FROM roles WHERE code = ?", Long.class, c);
+        setWebPermissions(id, c, permissions);
+        audit(adminId, "ROLE_CREATED", "roles", id, "code=" + c + "; name=" + name.trim() + "; permissions=" + String.join(",", rolePermissionCodes(id)));
+    }
+
+    @Transactional
+    public void updateRole(long adminId, long id, String name, String description, java.util.Collection<String> permissions) {
+        Map<String, Object> before = role(id);
+        String code = (String) before.get("code");
+        if (name == null || name.isBlank()) {
+            throw new BookingException("Role name is required");
+        }
+        if (PROTECTED_ROLES.contains(code) && !name.trim().equals(before.get("name"))) {
+            throw new BookingException("The built-in role " + code + " cannot be renamed");
+        }
+        java.util.Set<String> oldPerms = rolePermissionCodes(id);
+        jdbc.update("UPDATE roles SET name = ?, description = ? WHERE id = ?", name.trim(), blankToNull(description), id);
+        setWebPermissions(id, code, permissions);
+        audit(adminId, "ROLE_UPDATED", "roles", id, "code=" + code + "; name=" + name.trim()
+                + "; permissions before=[" + String.join(",", oldPerms) + "] after=[" + String.join(",", rolePermissionCodes(id)) + "]");
+    }
+
+    @Transactional
+    public void deleteRole(long adminId, long id) {
+        Map<String, Object> r = role(id);
+        String code = (String) r.get("code");
+        if (DESKTOP_ROLES.contains(code)) {
+            throw new BookingException("The built-in role " + code + " cannot be deleted");
+        }
+        Long users = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE role_id = ?", Long.class, id);
+        if (users != null && users > 0) {
+            throw new BookingException("This role is used by " + users + " user(s). Move them to another role first.");
+        }
+        jdbc.update("DELETE FROM role_permissions WHERE role_id = ?", id);
+        jdbc.update("DELETE FROM roles WHERE id = ?", id);
+        audit(adminId, "ROLE_DELETED", "roles", id, "code=" + code + "; name=" + r.get("name"));
+    }
+
+    /**
+     * Replaces the role's web permissions. Desktop permissions are not touched.
+     * The administrator role always gets every web permission. The customer role never gets any.
+     */
+    private void setWebPermissions(long roleId, String code, java.util.Collection<String> requested) {
+        java.util.Set<String> wanted = new java.util.TreeSet<>(requested == null ? java.util.List.of() : requested);
+        List<String> allowed = jdbc.queryForList("SELECT code FROM permissions WHERE LEFT(code, 4) = 'WEB_'", String.class);
+        if (!allowed.containsAll(wanted)) {
+            throw new BookingException("Unknown permission chosen");
+        }
+        if ("ADMIN".equals(code)) {
+            wanted = new java.util.TreeSet<>(allowed);
+        }
+        if ("CUSTOMER".equals(code) && !wanted.isEmpty()) {
+            throw new BookingException("The customer role cannot have staff permissions");
+        }
+        jdbc.update("""
+                DELETE rp FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
+                 WHERE rp.role_id = ? AND LEFT(p.code, 4) = 'WEB_'
+                """, roleId);
+        for (String perm : wanted) {
+            jdbc.update("INSERT INTO role_permissions (role_id, permission_id) SELECT ?, id FROM permissions WHERE code = ?", roleId, perm);
+        }
+    }
+
+    public List<Map<String, Object>> roleOptions() {
+        return jdbc.queryForList("SELECT code, name FROM roles ORDER BY name");
+    }
+
+    /** Display name of the user's role (for example "Receptionist"), shown in the sidebar. */
+    public String roleNameFor(String username) {
+        return jdbc.queryForObject("SELECT r.name FROM users u JOIN roles r ON r.id = u.role_id WHERE u.username = ?", String.class, username);
+    }
+
+    /** True if the user must change the password before using the portal. */
+    public boolean mustChangePassword(String username) {
+        Boolean flag = jdbc.queryForObject("SELECT must_change_password FROM users WHERE username = ?", Boolean.class, username);
+        return Boolean.TRUE.equals(flag);
+    }
+
+    // ---- user management ----------------------------------------------------------------------
+
+    @Transactional
+    public long createUser(long adminId, String username, String fullName, String email, String roleCode,
+                           String password, String confirm) {
+        String u = username == null ? "" : username.trim();
+        if (!u.matches("[A-Za-z0-9._-]{3,50}")) {
+            throw new BookingException("Username: 3 to 50 letters, numbers, dots, dashes or underscores");
+        }
+        if (fullName == null || fullName.isBlank()) {
+            throw new BookingException("Full name is required");
+        }
+        String mail = blankToNull(email);
+        if (mail != null && !mail.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            throw new BookingException("Enter a valid email address");
+        }
+        Long roleId = roleIdFor(roleCode);
+        if (roleId == null) {
+            throw new BookingException("Choose a role");
+        }
+        if (countWhere("users", "username = ?", u) > 0) {
+            throw new BookingException("The username " + u + " is already taken");
+        }
+        if (mail != null && countWhere("users", "email = ?", mail) > 0) {
+            throw new BookingException("The email " + mail + " is already used by another user");
+        }
+        checkNewPassword(password, confirm);
+        jdbc.update("""
+                INSERT INTO users (username, password_hash, full_name, email, role_id, active, must_change_password)
+                VALUES (?, ?, ?, ?, ?, 1, 1)
+                """, u, encoder.encode(password), fullName.trim(), mail, roleId);
+        long id = jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, u);
+        audit(adminId, "USER_CREATED", "users", id, "username=" + u + "; role=" + roleCode + "; must change password at first sign-in");
+        return id;
+    }
+
+    @Transactional
+    public void changeUserRole(long adminId, long userId, String roleCode) {
+        Long roleId = roleIdFor(roleCode);
+        if (roleId == null) {
+            throw new BookingException("Choose a role");
+        }
+        Map<String, Object> u = user(userId);
+        String oldRole = (String) u.get("role_code");
+        if (adminId == userId && "ADMIN".equals(oldRole) && !"ADMIN".equals(roleCode)) {
+            throw new BookingException("You cannot remove your own administrator role");
+        }
+        jdbc.update("UPDATE users SET role_id = ? WHERE id = ?", roleId, userId);
+        audit(adminId, "USER_ROLE_CHANGED", "users", userId, "username=" + u.get("username") + "; role " + oldRole + " -> " + roleCode);
+    }
+
+    @Transactional
+    public void resetPassword(long adminId, long userId, String password, String confirm) {
+        checkNewPassword(password, confirm);
+        Map<String, Object> u = user(userId);
+        jdbc.update("UPDATE users SET password_hash = ?, must_change_password = 1, failed_attempts = 0, locked_until = NULL WHERE id = ?",
+                encoder.encode(password), userId);
+        audit(adminId, "USER_PASSWORD_RESET", "users", userId, "username=" + u.get("username") + "; user must change password at next sign-in");
+    }
+
+    private Long roleIdFor(String roleCode) {
+        if (roleCode == null || roleCode.isBlank()) {
+            return null;
+        }
+        List<Long> ids = jdbc.queryForList("SELECT id FROM roles WHERE code = ?", Long.class, roleCode);
+        return ids.isEmpty() ? null : ids.get(0);
+    }
+
+    private long countWhere(String table, String where, Object value) {
+        Long n = jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE " + where, Long.class, value);
+        return n == null ? 0 : n;
     }
 
     private static String blankToNull(String s) {

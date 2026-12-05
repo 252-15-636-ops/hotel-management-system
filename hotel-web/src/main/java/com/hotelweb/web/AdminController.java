@@ -36,38 +36,35 @@ public class AdminController {
         this.analytics = analytics;
     }
 
-    /** Role names shown in the top bar, keyed by roles.code. */
-    private static final Map<String, String> ROLE_LABELS = Map.of(
-            "ADMIN", "Administrator",
-            "MANAGER", "Manager",
-            "RECEPTIONIST", "Receptionist",
-            "ACCOUNTANT", "Accountant");
-
     /** The signed-in person's full name, shown in the sidebar. */
     @ModelAttribute("userName")
     public String userName(@AuthenticationPrincipal UserDetails me) {
         return admin.fullNameFor(me.getUsername());
     }
 
-    /** The signed-in staff member's role, added to every admin page for the top bar. */
+    /** The signed-in person's role name (from the roles table), shown in the sidebar. */
     @ModelAttribute("roleLabel")
     public String roleLabel(@AuthenticationPrincipal UserDetails me) {
-        return ROLE_LABELS.getOrDefault(primaryRole(me), "");
+        return admin.roleNameFor(me.getUsername());
     }
 
-    /** The first staff role the user holds (each account has exactly one role). */
-    private static String primaryRole(UserDetails me) {
+    /** The role code (roles.code) of the signed-in user, from the ROLE_ authority. */
+    static String roleCode(UserDetails me) {
         return me.getAuthorities().stream()
-                .map(a -> a.getAuthority().replaceFirst("^ROLE_", ""))
-                .filter(ROLE_LABELS::containsKey)
+                .map(a -> a.getAuthority())
+                .filter(a -> a.startsWith("ROLE_"))
+                .map(a -> a.substring("ROLE_".length()))
                 .findFirst()
                 .orElse("");
     }
 
-    /** One dashboard per role. The administrator keeps the full overview. */
+    /**
+     * One dashboard per role. The four built-in roles have their own pages. Any other role gets the
+     * generic dashboard, which only shows the cards its permissions allow.
+     */
     @GetMapping("/admin")
     public String dashboard(@AuthenticationPrincipal UserDetails me, Model model) {
-        switch (primaryRole(me)) {
+        switch (roleCode(me)) {
             case "MANAGER" -> {
                 model.addAllAttributes(admin.managerDashboard());
                 model.addAttribute("charts", analytics.dashboardCharts());
@@ -82,11 +79,16 @@ public class AdminController {
                 model.addAttribute("charts", analytics.dashboardCharts());
                 return "admin/dashboard-accountant";
             }
-            default -> {
+            case "ADMIN" -> {
                 model.addAttribute("d", admin.dashboard());
                 model.addAttribute("recent", admin.reservations(null).stream().limit(8).toList());
                 model.addAttribute("charts", analytics.dashboardCharts());
                 return "admin/dashboard";
+            }
+            default -> {
+                model.addAllAttributes(admin.genericDashboard());
+                model.addAttribute("charts", analytics.dashboardCharts());
+                return "admin/dashboard-generic";
             }
         }
     }
@@ -221,16 +223,64 @@ public class AdminController {
     // ---- users ------------------------------------------------------------------------------
 
     @GetMapping("/admin/users")
-    public String users(@RequestParam(required = false) String q, Model model) {
-        model.addAttribute("users", admin.users(q));
+    public String users(@RequestParam(required = false) String q, @RequestParam(required = false) String role, Model model) {
+        model.addAttribute("users", admin.users(q, blankToNull(role)));
         model.addAttribute("q", q);
+        model.addAttribute("role", blankToNull(role));
+        model.addAttribute("roles", admin.roleOptions());
         return "admin/users";
+    }
+
+    @GetMapping("/admin/users/new")
+    public String newUser(Model model) {
+        model.addAttribute("roles", admin.roleOptions());
+        return "admin/user-form";
+    }
+
+    @PostMapping("/admin/users/new")
+    public String addUser(@AuthenticationPrincipal UserDetails me, @RequestParam String username,
+                          @RequestParam String fullName, @RequestParam(required = false) String email,
+                          @RequestParam String role, @RequestParam String password, @RequestParam String confirm,
+                          RedirectAttributes flash) {
+        try {
+            long id = admin.createUser(admin.userIdFor(me.getUsername()), username, fullName, email, role, password, confirm);
+            flash.addFlashAttribute("ok", "User " + username.trim() + " created. They must change the password at first sign-in.");
+            return "redirect:/admin/users/" + id;
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/admin/users/new";
+        }
     }
 
     @GetMapping("/admin/users/{id}")
     public String user(@PathVariable long id, Model model) {
         model.addAttribute("u", admin.user(id));
+        model.addAttribute("roles", admin.roleOptions());
         return "admin/user";
+    }
+
+    @PostMapping("/admin/users/{id}/role")
+    public String changeRole(@PathVariable long id, @RequestParam String role,
+                             @AuthenticationPrincipal UserDetails me, RedirectAttributes flash) {
+        try {
+            admin.changeUserRole(admin.userIdFor(me.getUsername()), id, role);
+            flash.addFlashAttribute("ok", "Role changed.");
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/users/" + id;
+    }
+
+    @PostMapping("/admin/users/{id}/password")
+    public String resetPassword(@PathVariable long id, @RequestParam String password, @RequestParam String confirm,
+                                @AuthenticationPrincipal UserDetails me, RedirectAttributes flash) {
+        try {
+            admin.resetPassword(admin.userIdFor(me.getUsername()), id, password, confirm);
+            flash.addFlashAttribute("ok", "Password reset. The user must change it at the next sign-in.");
+        } catch (BookingException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/users/" + id;
     }
 
     @PostMapping("/admin/users/{id}/active")

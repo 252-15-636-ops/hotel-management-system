@@ -33,5 +33,18 @@ public enum Permission {
     INVENTORY_MANAGE,
     REPORT_VIEW,
     REPORT_EXPORT,
-    AUDIT_VIEW
+    AUDIT_VIEW;
+
+    /**
+     * True if this code is a desktop permission. Codes added by the web portal (WEB_...) are not
+     * desktop permissions, so the desktop app ignores them instead of failing.
+     */
+    public static boolean isKnown(String code) {
+        for (Permission p : values()) {
+            if (p.name().equals(code)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

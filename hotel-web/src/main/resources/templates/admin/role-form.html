@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${editing} ? 'Edit role' : 'Create role')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: pageTop}"></div>
+  <h2 th:text="${editing} ? 'Edit role' : 'Create role'">Create role</h2>
+
+  <form method="post"
+        th:action="${editing} ? @{/admin/roles/{id}/edit(id=${role.id})} : @{/admin/roles/new}"
+        class="card" aria-describedby="perm-help">
+    <div class="form">
+      <div class="field">
+        <label for="code">Code</label>
+        <input id="code" name="code" maxlength="30" required
+               th:value="${editing} ? ${role.code} : ''"
+               th:readonly="${editing}"
+               pattern="[A-Za-z][A-Za-z_ ]{2,29}"
+               placeholder="for example SUPERVISOR">
+        <p class="hint">Capital letters and underscores. It cannot be changed after the role is created.</p>
+      </div>
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" name="name" maxlength="60" required
+               th:value="${editing} ? ${role.name} : ''"
+               th:readonly="${editing and protectedRole}">
+        <p class="hint" th:if="${editing and protectedRole}">This built-in role cannot be renamed.</p>
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <input id="description" name="description" maxlength="255"
+               th:value="${editing} ? ${role.description} : ''">
+      </div>
+    </div>
+
+    <h3>Web permissions</h3>
+    <p class="note" id="perm-help">Tick the pages this role may use. Administrator always has all permissions. Customer cannot have any.</p>
+    <div class="perm-groups">
+      <fieldset class="perm-group" th:each="g : ${groups}">
+        <legend th:text="${g.key}">Rooms</legend>
+        <label class="perm-option" th:each="p : ${g.value}">
+          <input type="checkbox" name="permission" th:value="${p}"
+                 th:checked="${chosen.contains(p)}"
+                 th:disabled="${editing and (role.code == 'ADMIN' or role.code == 'CUSTOMER')}">
+          <span th:text="${p}">WEB_ROOMS_VIEW</span>
+        </label>
+      </fieldset>
+    </div>
+
+    <div class="actions">
+      <button class="btn" type="submit" th:disabled="${editing and role.code == 'CUSTOMER'}">Save role</button>
+      <a class="btn btn-alt" th:href="@{/admin/roles}">Cancel</a>
+    </div>
+  </form>
+
+  <!-- Disabled checkboxes are not sent with the form, so the administrator's permissions are re-applied by the server. -->
+  <form th:if="${editing and deletable}" method="post" th:action="@{/admin/roles/{id}/delete(id=${role.id})}"
+        class="card" onsubmit="return confirm('Delete this role? It is only possible if no user has it.');">
+    <p class="note">Delete this role. Only possible when no user has it.</p>
+    <button class="btn btn-danger" type="submit">Delete role</button>
+  </form>
+<div th:replace="~{fragments :: footer}"></div>
+</main>
+</body>
+</html>

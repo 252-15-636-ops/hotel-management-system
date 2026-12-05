@@ -9,7 +9,7 @@
     <h2>Room <span th:text="${room.room_number}">101</span></h2>
     <div class="actions">
       <a class="btn btn-alt" th:href="@{/admin/rooms}">Back to rooms</a>
-      <a sec:authorize="hasAnyRole('ADMIN','MANAGER')" class="btn" th:href="@{/admin/rooms/{id}/edit(id=${room.id})}">Edit room</a>
+      <a sec:authorize="hasAuthority('WEB_ROOMS_EDIT')" class="btn" th:href="@{/admin/rooms/{id}/edit(id=${room.id})}">Edit room</a>
     </div>
   </div>
 

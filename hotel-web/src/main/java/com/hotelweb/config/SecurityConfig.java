@@ -5,20 +5,24 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-
-import java.util.List;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 
 /**
  * Two sign-in areas:
- *  - Administrator: /admin-login and /admin/**     (role ADMIN)
- *  - Customer:      /user-login, /user-register and /user/**  (role CUSTOMER)
+ *  - Staff:    /admin-login and /admin/**  (any user with at least one WEB_ permission; each page needs its own permission)
+ *  - Customer: /user-login, /user-register and /user/**  (role CUSTOMER)
  *  - Everything else (home page, styles) is public.
  * Passwords use BCrypt, the same hashes the desktop application stores.
+ *
+ * Page access is decided by permissions (WEB_...) loaded from the role_permissions table, not by role name.
+ * The first matching rule wins, so the specific paths come before the general ones.
  */
 @Configuration
 @EnableWebSecurity
@@ -29,28 +33,36 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder(12);
     }
 
-    /** Staff roles that may sign in to the admin portal. Each one gets its own dashboard and menu. */
-    static final String[] STAFF_ROLES = {"ADMIN", "MANAGER", "RECEPTIONIST", "ACCOUNTANT"};
+    /** Any signed-in staff member (at least one WEB_ permission). Used for pages every staff role may open. */
+    static AuthorizationManager<RequestAuthorizationContext> staffOnly() {
+        return (authentication, context) -> {
+            boolean staff = authentication.get() != null && authentication.get().getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().startsWith("WEB_"));
+            return new AuthorizationDecision(staff);
+        };
+    }
 
     @Bean
     @Order(1)
     SecurityFilterChain adminChain(HttpSecurity http) throws Exception {
-        // First matching rule wins, so the specific paths come before the general ones.
         http.securityMatcher("/admin-login", "/admin", "/admin/**")
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/admin-login").permitAll()
-                .requestMatchers("/admin", "/admin/account", "/admin/account/**").hasAnyRole(STAFF_ROLES)
-                .requestMatchers(HttpMethod.GET, "/admin/rooms", "/admin/rooms/{id:[0-9]+}").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST")
-                .requestMatchers("/admin/rooms", "/admin/rooms/**").hasAnyRole("ADMIN", "MANAGER")
-                .requestMatchers("/admin/reservations", "/admin/reservations/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTIONIST")
-                .requestMatchers("/admin/payments", "/admin/payments/**").hasAnyRole("ADMIN", "MANAGER", "ACCOUNTANT")
-                .requestMatchers("/admin/room-types", "/admin/room-types/**").hasAnyRole("ADMIN", "MANAGER")
-                .requestMatchers("/admin/users/**", "/admin/hotel").hasRole("ADMIN")
-                .anyRequest().hasRole("ADMIN"))
+                .requestMatchers("/admin").hasAuthority("WEB_DASHBOARD")
+                .requestMatchers("/admin/account", "/admin/account/**").access(staffOnly())
+                .requestMatchers(HttpMethod.GET, "/admin/rooms", "/admin/rooms/{id:[0-9]+}").hasAuthority("WEB_ROOMS_VIEW")
+                .requestMatchers("/admin/rooms", "/admin/rooms/**").hasAuthority("WEB_ROOMS_EDIT")
+                .requestMatchers("/admin/reservations", "/admin/reservations/**").hasAuthority("WEB_RESERVATIONS")
+                .requestMatchers("/admin/payments", "/admin/payments/**").hasAuthority("WEB_PAYMENTS")
+                .requestMatchers("/admin/room-types", "/admin/room-types/**").hasAuthority("WEB_ROOM_TYPES")
+                .requestMatchers("/admin/users", "/admin/users/**").hasAuthority("WEB_USERS")
+                .requestMatchers("/admin/hotel").hasAuthority("WEB_HOTEL")
+                .requestMatchers("/admin/roles", "/admin/roles/**").hasAuthority("WEB_ROLES")
+                .anyRequest().access(staffOnly()))
             .formLogin(f -> f
                 .loginPage("/admin-login")
                 .loginProcessingUrl("/admin-login")
-                .successHandler(new PortalSuccessHandler(List.of(STAFF_ROLES), "/admin", "/admin-login?wrongportal"))
+                .successHandler(PortalSuccessHandler.staff("/admin", "/admin-login?wrongportal"))
                 .failureUrl("/admin-login?error")
                 .permitAll())
             .logout(l -> l
@@ -71,7 +83,7 @@ public class SecurityConfig {
             .formLogin(f -> f
                 .loginPage("/user-login")
                 .loginProcessingUrl("/user-login")
-                .successHandler(new PortalSuccessHandler(List.of("CUSTOMER"), "/user", "/user-login?wrongportal"))
+                .successHandler(PortalSuccessHandler.customer("/user", "/user-login?wrongportal"))
                 .failureUrl("/user-login?error")
                 .permitAll())
             .logout(l -> l

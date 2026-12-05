@@ -23,17 +23,27 @@ public final class RoleRepository {
             ps.setString(1, roleCode);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    set.add(Permission.valueOf(rs.getString(1)));
+                    String code = rs.getString(1);
+                    // Web portal permissions (WEB_...) are not desktop permissions and are skipped.
+                    if (Permission.isKnown(code)) {
+                        set.add(Permission.valueOf(code));
+                    }
                 }
             }
         }
         return set;
     }
 
-    /** Removes the role's current permissions and inserts the chosen ones. Runs in the caller's transaction. */
+    /**
+     * Removes the role's desktop permissions and inserts the chosen ones. Runs in the caller's transaction.
+     * Web portal permissions (WEB_...) are left untouched, so saving a role on the desktop never removes web access.
+     */
     public void replacePermissions(Connection c, String roleCode, Set<Permission> permissions) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement(
-                "DELETE FROM role_permissions WHERE role_id = (SELECT id FROM roles WHERE code = ?)")) {
+        try (PreparedStatement ps = c.prepareStatement("""
+                DELETE rp FROM role_permissions rp
+                  JOIN permissions p ON p.id = rp.permission_id
+                 WHERE rp.role_id = (SELECT id FROM roles WHERE code = ?) AND LEFT(p.code, 4) <> 'WEB_'
+                """)) {
             ps.setString(1, roleCode);
             ps.executeUpdate();
         }

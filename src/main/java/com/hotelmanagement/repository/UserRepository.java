@@ -31,7 +31,8 @@ public final class UserRepository {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, username);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
+                // A user whose role exists only on the web portal cannot sign in to the desktop app.
+                if (!rs.next() || !Role.isKnown(rs.getString("role_code"))) {
                     return Optional.empty();
                 }
                 User user = map(rs);
@@ -51,6 +52,10 @@ public final class UserRepository {
                 """;
         try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
+                // Users with web-only roles are not shown in the desktop user list.
+                if (!Role.isKnown(rs.getString("role_code"))) {
+                    continue;
+                }
                 User user = map(rs);
                 user.setPermissions(loadPermissions(c, user.getRole()));
                 users.add(user);
@@ -133,7 +138,11 @@ public final class UserRepository {
             ps.setString(1, role.name());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    set.add(Permission.valueOf(rs.getString(1)));
+                    String code = rs.getString(1);
+                    // Web portal permissions (WEB_...) are not desktop permissions and are skipped.
+                    if (Permission.isKnown(code)) {
+                        set.add(Permission.valueOf(code));
+                    }
                 }
             }
         }

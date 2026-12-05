@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Add user')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: pageTop}"></div>
+  <h2>Add user</h2>
+  <form method="post" th:action="@{/admin/users/new}" class="card form" aria-describedby="user-help">
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" required minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]{3,50}" autocomplete="off">
+      <p class="hint" id="user-help">3 to 50 letters, numbers, dots, dashes or underscores. Must be unique.</p>
+    </div>
+    <div class="field">
+      <label for="fullName">Full name</label>
+      <input id="fullName" name="fullName" required maxlength="120">
+    </div>
+    <div class="field">
+      <label for="email">Email (optional)</label>
+      <input id="email" type="email" name="email" maxlength="120">
+    </div>
+    <div class="field">
+      <label for="role">Role</label>
+      <select id="role" name="role" required>
+        <option th:each="r : ${roles}" th:value="${r.code}" th:text="${r.name}"></option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="password">Temporary password</label>
+      <input id="password" type="password" name="password" required minlength="8" autocomplete="new-password">
+      <p class="hint">At least 8 characters, with a letter and a digit.</p>
+    </div>
+    <div class="field">
+      <label for="confirm">Confirm password</label>
+      <input id="confirm" type="password" name="confirm" required minlength="8" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <p class="hint">The new user must change this password at the first sign-in.</p>
+      <button class="btn" type="submit">Create user</button>
+    </div>
+  </form>
+  <p class="note"><a th:href="@{/admin/users}">Back to users</a></p>
+<div th:replace="~{fragments :: footer}"></div>
+</main>
+</body>
+</html>

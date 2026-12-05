@@ -10,7 +10,7 @@
     <div class="actions">
       <a class="btn btn-alt" th:href="@{/admin/rooms(q=${q ?: ''},status=${status ?: ''},type=${type ?: ''},floor=${floor ?: ''},view=${view == 'cards' ? 'table' : 'cards'})}"
          th:text="${view == 'cards' ? 'Table view' : 'Card view'}">Card view</a>
-      <a sec:authorize="hasAnyRole('ADMIN','MANAGER')" class="btn" th:href="@{/admin/rooms/new}">Add new room</a>
+      <a sec:authorize="hasAuthority('WEB_ROOMS_EDIT')" class="btn" th:href="@{/admin/rooms/new}">Add new room</a>
     </div>
   </div>
 
@@ -49,7 +49,7 @@
   <!-- Table view -->
   <div class="table-wrap" th:if="${view == 'table'}">
     <table>
-      <thead><tr><th>Room</th><th>Floor</th><th>Type</th><th>Guests</th><th>Price / night</th><th>Status</th><th>Listed</th><th sec:authorize="hasAnyRole('ADMIN','MANAGER')">Actions</th></tr></thead>
+      <thead><tr><th>Room</th><th>Floor</th><th>Type</th><th>Guests</th><th>Price / night</th><th>Status</th><th>Listed</th><th sec:authorize="hasAuthority('WEB_ROOMS_EDIT')">Actions</th></tr></thead>
       <tbody>
         <tr th:each="r : ${rooms}">
           <td><a th:href="@{/admin/rooms/{id}(id=${r.id})}" th:text="${r.room_number}"></a></td>
@@ -59,7 +59,7 @@
           <td th:text="${#numbers.formatDecimal(r.price_per_night, 1, 'COMMA', 2, 'POINT')}"></td>
           <td><span class="badge" th:attr="data-status=${r.status}" th:text="${r.status}"></span></td>
           <td th:text="${r.active ? 'Yes' : 'No'}"></td>
-          <td sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+          <td sec:authorize="hasAuthority('WEB_ROOMS_EDIT')">
             <a th:href="@{/admin/rooms/{id}/edit(id=${r.id})}">Edit</a>
             <form class="inline" method="post" th:action="@{/admin/rooms/{id}/availability(id=${r.id})}">
               <select name="status" style="width:auto;display:inline-block" aria-label="Availability">

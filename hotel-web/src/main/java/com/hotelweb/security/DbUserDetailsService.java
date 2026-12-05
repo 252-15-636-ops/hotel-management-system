@@ -8,9 +8,15 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Loads a staff user from the hotel database (the same users and roles the desktop app uses).
+ * Loads a user from the hotel database (the same users, roles and permissions the desktop app uses).
+ *
+ * Authorities are:
+ *  - ROLE_<roles.code>, used by the customer login and for the built-in role names;
+ *  - one authority per web permission the role holds (permissions.code starting with WEB_), used for page access.
  * A locked account (locked_until in the future) and an inactive account are reported to Spring Security.
  */
 @Service
@@ -40,12 +46,28 @@ public class DbUserDetailsService implements UserDetailsService {
         }
         Row row = rows.get(0);
         boolean locked = row.lockedUntil() != null && row.lockedUntil().isAfter(LocalDateTime.now());
+
+        List<String> authorities = new ArrayList<>();
+        authorities.add("ROLE_" + row.role());
+        authorities.addAll(webPermissions(row.role()));
+
         return User.withUsername(row.username())
                 .password(row.passwordHash())
-                .authorities("ROLE_" + row.role())
+                .authorities(authorities.toArray(String[]::new))
                 .accountLocked(locked)
                 .disabled(!row.active())
                 .build();
+    }
+
+    /** The WEB_ permissions a role holds. Desktop permissions are not used by the web portal. */
+    private List<String> webPermissions(String roleCode) {
+        return jdbc.queryForList("""
+                SELECT p.code FROM role_permissions rp
+                  JOIN permissions p ON p.id = rp.permission_id
+                  JOIN roles r ON r.id = rp.role_id
+                 WHERE r.code = ? AND LEFT(p.code, 4) = 'WEB_'
+                 ORDER BY p.code
+                """, String.class, roleCode);
     }
 
     private record Row(String username, String passwordHash, boolean active, LocalDateTime lockedUntil, String role) {

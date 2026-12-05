@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Dashboard')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: pageTop}"></div>
+  <h2>Dashboard</h2>
+  <p class="note">Shows the cards your role's permissions allow.</p>
+
+  <div class="grid" sec:authorize="hasAuthority('WEB_ROOMS_VIEW')">
+    <div class="card stat"><b th:text="${available_rooms}">0</b><span>rooms available</span></div>
+    <div class="card stat"><b th:text="${booked_rooms}">0</b><span>rooms booked</span></div>
+    <div class="card stat"><b th:text="${maintenance_rooms}">0</b><span>rooms in maintenance</span></div>
+  </div>
+
+  <div class="grid" sec:authorize="hasAuthority('WEB_RESERVATIONS')">
+    <div class="card stat"><b th:text="${arrivals_today}">0</b><span>arrivals today</span></div>
+    <div class="card stat"><b th:text="${departures_today}">0</b><span>departures today</span></div>
+    <div class="card stat"><b th:text="${checked_in}">0</b><span>guests checked in</span></div>
+    <div class="card stat"><b th:text="${pending_count}">0</b><span>bookings to confirm</span></div>
+  </div>
+
+  <div class="grid" sec:authorize="hasAuthority('WEB_PAYMENTS')">
+    <div class="card stat good"><b th:text="${#numbers.formatDecimal(collected_today, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>collected today</span></div>
+    <div class="card stat"><b th:text="${#numbers.formatDecimal(collected_month, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>collected this month</span></div>
+  </div>
+
+  <div class="grid" sec:authorize="hasAuthority('WEB_USERS')">
+    <div class="card stat"><b th:text="${users_active}">0</b><span>active users</span></div>
+    <div class="card stat"><b th:text="${roles_count}">0</b><span>roles</span></div>
+  </div>
+
+  <div sec:authorize="hasAuthority('WEB_PAYMENTS')">
+    <div th:replace="~{fragments :: chartsBlock(${charts})}"></div>
+  </div>
+
+  <div sec:authorize="hasAuthority('WEB_RESERVATIONS')">
+    <h2>Bookings waiting for confirmation</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Confirmation</th><th>Guest</th><th>Rooms</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${pending_list}">
+            <td><a th:href="@{/admin/reservations/{id}(id=${r.id})}" th:text="${r.confirmation_number}"></a></td>
+            <td th:text="${r.guest}"></td>
+            <td th:text="${r.rooms}"></td>
+            <td th:text="${#dates.format(r.check_in_date, 'dd MMM yyyy')}"></td>
+            <td th:text="${#dates.format(r.check_out_date, 'dd MMM yyyy')}"></td>
+            <td><span class="badge" th:attr="data-status=${r.status}" th:text="${r.status}"></span></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(pending_list)}"><td colspan="6" class="empty">No bookings waiting.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<div th:replace="~{fragments :: footer}"></div>
+</main>
+</body>
+</html>

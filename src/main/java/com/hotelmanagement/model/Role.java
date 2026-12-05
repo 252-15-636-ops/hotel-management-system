@@ -20,6 +20,16 @@ public enum Role {
         return displayName;
     }
 
+    /** True if this code is one of the built-in desktop roles. Roles created on the web portal are not. */
+    public static boolean isKnown(String code) {
+        for (Role r : values()) {
+            if (r.name().equals(code)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static Role fromCode(String code) {
         for (Role r : values()) {
             if (r.name().equals(code)) {

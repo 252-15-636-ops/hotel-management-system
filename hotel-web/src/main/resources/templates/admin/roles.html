@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Roles')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: pageTop}"></div>
+  <div class="page-head">
+    <h2>Roles</h2>
+    <div class="actions"><a class="btn" th:href="@{/admin/roles/new}">Create role</a></div>
+  </div>
+  <p class="note">A role decides which pages a user can open. Changes apply at the user's next page load.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Code</th><th>Users</th><th>Web permissions</th><th>Description</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${roles}">
+          <td th:text="${r.name}"></td>
+          <td><code th:text="${r.code}"></code></td>
+          <td th:text="${r.users}"></td>
+          <td th:text="${r.web_permissions}"></td>
+          <td th:text="${r.description ?: '-'}"></td>
+          <td><a th:href="@{/admin/roles/{id}/edit(id=${r.id})}">Edit</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(roles)}"><td colspan="6" class="empty">No roles yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+<div th:replace="~{fragments :: footer}"></div>
+</main>
+</body>
+</html>
