@@ -7,19 +7,21 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 
 import java.io.IOException;
+import java.util.Collection;
+import java.util.Set;
 
 /**
- * After sign-in, sends the user to the right home page. A user who signs in through the wrong
- * portal (an administrator on the customer login, or a customer on the admin login) is signed out again.
+ * After sign-in, sends the user to the right home page. A user whose role is not allowed on this
+ * portal (for example a customer on the admin login, or housekeeping staff on either login) is signed out again.
  */
 public class PortalSuccessHandler implements AuthenticationSuccessHandler {
 
-    private final String requiredRole;
+    private final Set<String> allowedRoles;
     private final String successPath;
     private final String wrongPortalPath;
 
-    public PortalSuccessHandler(String requiredRole, String successPath, String wrongPortalPath) {
-        this.requiredRole = requiredRole;
+    public PortalSuccessHandler(Collection<String> allowedRoles, String successPath, String wrongPortalPath) {
+        this.allowedRoles = Set.copyOf(allowedRoles);
         this.successPath = successPath;
         this.wrongPortalPath = wrongPortalPath;
     }
@@ -28,7 +30,8 @@ public class PortalSuccessHandler implements AuthenticationSuccessHandler {
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException {
         boolean allowed = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_" + requiredRole));
+                .map(a -> a.getAuthority().replaceFirst("^ROLE_", ""))
+                .anyMatch(allowedRoles::contains);
         if (!allowed) {
             SecurityContextHolder.clearContext();
             request.getSession().invalidate();

@@ -40,6 +40,104 @@ public class AdminService {
                 """);
     }
 
+    // ---- role dashboards (manager, receptionist, accountant) ---------------------------------
+    // Every query below uses fixed SQL text. Nothing from the user goes into the SQL.
+
+    private static final String THIS_MONTH = "DATE_FORMAT(paid_at, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')";
+    private static final String TODAY = "DATE(paid_at) = CURDATE()";
+
+    /** Manager: occupancy, room status, arrivals and departures today, pending bookings and collected money. */
+    public Map<String, Object> managerDashboard() {
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        Map<String, Object> rooms = jdbc.queryForMap("""
+                SELECT COUNT(*) AS total,
+                       COALESCE(SUM(status = 'AVAILABLE'), 0) AS available,
+                       COALESCE(SUM(status IN ('OCCUPIED','RESERVED')), 0) AS booked,
+                       COALESCE(SUM(status = 'MAINTENANCE'), 0) AS maintenance
+                  FROM rooms WHERE active = 1
+                """);
+        long total = number(rooms.get("total"));
+        long booked = number(rooms.get("booked"));
+        m.put("occupancy", total == 0 ? 0 : Math.round(booked * 100.0 / total));
+        m.put("available_rooms", rooms.get("available"));
+        m.put("booked_rooms", rooms.get("booked"));
+        m.put("maintenance_rooms", rooms.get("maintenance"));
+        m.put("arrivals_today", count("SELECT COUNT(*) FROM reservations WHERE status = 'CONFIRMED' AND check_in_date = CURDATE()"));
+        m.put("departures_today", count("SELECT COUNT(*) FROM reservations WHERE status = 'CHECKED_IN' AND check_out_date = CURDATE()"));
+        m.put("pending_count", count("SELECT COUNT(*) FROM reservations WHERE status = 'PENDING'"));
+        m.put("collected_today", money("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'COMPLETED' AND " + TODAY));
+        m.put("collected_month", money("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'COMPLETED' AND " + THIS_MONTH));
+        m.put("by_method", jdbc.queryForList(
+                "SELECT method, COALESCE(SUM(amount), 0) AS amount FROM payments WHERE status = 'COMPLETED' AND "
+                        + THIS_MONTH + " GROUP BY method ORDER BY amount DESC"));
+        m.put("pending_list", reservations("PENDING").stream().limit(10).toList());
+        return m;
+    }
+
+    /** Receptionist: arrivals, departures, checked-in guests and rooms available now. */
+    public Map<String, Object> receptionDashboard() {
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("arrivals_today", count("SELECT COUNT(*) FROM reservations WHERE status = 'CONFIRMED' AND check_in_date = CURDATE()"));
+        m.put("departures_today", count("SELECT COUNT(*) FROM reservations WHERE status = 'CHECKED_IN' AND check_out_date = CURDATE()"));
+        m.put("checked_in", count("SELECT COUNT(*) FROM reservations WHERE status = 'CHECKED_IN'"));
+        m.put("available_now", count("SELECT COUNT(*) FROM rooms WHERE active = 1 AND status = 'AVAILABLE'"));
+        m.put("pending_count", count("SELECT COUNT(*) FROM reservations WHERE status = 'PENDING'"));
+        m.put("arrivals_list", reservationsWhere("r.status = 'CONFIRMED' AND r.check_in_date = CURDATE()"));
+        m.put("departures_list", reservationsWhere("r.status = 'CHECKED_IN' AND r.check_out_date = CURDATE()"));
+        m.put("available_list", jdbc.queryForList("""
+                SELECT rm.room_number, rt.name AS category, rm.capacity, rm.price_per_night
+                  FROM rooms rm JOIN room_types rt ON rt.id = rm.room_type_id
+                 WHERE rm.active = 1 AND rm.status = 'AVAILABLE' ORDER BY rm.room_number
+                """));
+        return m;
+    }
+
+    /** Accountant: money collected, invoices still owed, failed payments and the latest activity. */
+    public Map<String, Object> accountantDashboard() {
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("collected_today", money("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'COMPLETED' AND " + TODAY));
+        m.put("collected_month", money("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'COMPLETED' AND " + THIS_MONTH));
+        m.put("collected_total", totalRevenue());
+        m.put("unpaid_invoices", count("SELECT COUNT(*) FROM invoices WHERE status IN ('OPEN','PARTIALLY_PAID')"));
+        m.put("balance_owed", money("SELECT COALESCE(SUM(balance_due), 0) FROM invoices WHERE status IN ('OPEN','PARTIALLY_PAID')"));
+        m.put("failed_payments", count("SELECT COUNT(*) FROM payments WHERE status = 'FAILED'"));
+        m.put("latest_payments", payments().stream().limit(10).toList());
+        m.put("balance_list", jdbc.queryForList("""
+                SELECT i.invoice_number, r.confirmation_number, g.full_name AS guest,
+                       i.total_amount, i.paid_amount, i.balance_due, i.status
+                  FROM invoices i
+                  LEFT JOIN reservations r ON r.id = i.reservation_id
+                  LEFT JOIN guests g ON g.id = i.guest_id OR g.id = r.guest_id
+                 WHERE i.status IN ('OPEN','PARTIALLY_PAID')
+                 ORDER BY i.balance_due DESC LIMIT 50
+                """));
+        return m;
+    }
+
+    private long count(String sql) {
+        Long n = jdbc.queryForObject(sql, Long.class);
+        return n == null ? 0 : n;
+    }
+
+    private BigDecimal money(String sql) {
+        BigDecimal v = jdbc.queryForObject(sql, BigDecimal.class);
+        return v == null ? BigDecimal.ZERO : v;
+    }
+
+    private static long number(Object value) {
+        return value instanceof Number n ? n.longValue() : 0;
+    }
+
+    /** Reservation rows (same columns as reservations()) for a fixed WHERE condition. */
+    private List<Map<String, Object>> reservationsWhere(String condition) {
+        return jdbc.queryForList("""
+                SELECT r.id, r.confirmation_number, g.full_name AS guest, r.check_in_date, r.check_out_date, r.status,
+                       (SELECT GROUP_CONCAT(rm.room_number ORDER BY rm.room_number SEPARATOR ', ')
+                          FROM reservation_rooms rr JOIN rooms rm ON rm.id = rr.room_id WHERE rr.reservation_id = r.id) AS rooms
+                  FROM reservations r JOIN guests g ON g.id = r.guest_id
+                 """ + " WHERE " + condition + " ORDER BY r.id LIMIT 50");
+    }
+
     // ---- rooms --------------------------------------------------------------------------
 
     public List<Map<String, Object>> rooms() {

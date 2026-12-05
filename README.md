@@ -65,10 +65,15 @@ Create the application user described in `database/README.md`.
 
 ### Two sign-in areas
 
-- **Administrator login** (`/admin-login`): `admin` / `Admin@123`. Opens the admin panel: dashboard, rooms, reservations, users, payments, hotel information, room types, and password change.
+- **Staff login** (`/admin-login`): the administrator, manager, receptionist and accountant accounts sign in here. Each role gets its own dashboard and menu:
+  - `admin` / `Admin@123`: full admin panel (dashboard, rooms, reservations, users, payments, hotel information, room types, password change).
+  - `manager` / `Manager@123`: occupancy, arrivals and departures, bookings to confirm, money collected, rooms, reservations, payments and room types.
+  - `reception` / `Reception@123`: arrivals and departures today, rooms available now, rooms and reservations (read-only rooms list).
+  - `accounts` / `Accounts@123`: money collected, invoices with a balance, failed payments, payments.
+  - Each role's pages and what each role can do are described in [docs/WEB-ROLE-DASHBOARDS.md](docs/WEB-ROLE-DASHBOARDS.md).
 - **Customer login** (`/user-login`): customers create an account on the home page (**Create a customer account**) and then sign in. The customer area lets them view and search rooms, check availability, book a room, view and cancel bookings, and pay.
 
-Staff accounts from the desktop application cannot sign in to the web application; they use the customer or administrator login as their role allows (staff roles are refused on both web logins).
+Housekeeping and restaurant accounts, and customers, are refused on the staff login. Housekeeping and restaurant staff use the desktop application.
 
 ## Tests
 

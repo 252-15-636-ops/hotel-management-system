@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Reception dashboard')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: flash}"></div>
+  <h2>Reception dashboard</h2>
+  <div class="grid">
+    <div class="card stat"><b th:text="${arrivals_today}">0</b><span>arrivals today</span></div>
+    <div class="card stat"><b th:text="${departures_today}">0</b><span>departures today</span></div>
+    <div class="card stat"><b th:text="${checked_in}">0</b><span>guests checked in</span></div>
+    <div class="card stat"><b th:text="${available_now}">0</b><span>rooms available now</span></div>
+    <div class="card stat"><b th:text="${pending_count}">0</b><span>bookings to confirm</span></div>
+  </div>
+
+  <h2>Arrivals today</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Confirmation</th><th>Guest</th><th>Rooms</th><th>Check-out</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${arrivals_list}">
+          <td><a th:href="@{/admin/reservations/{id}(id=${r.id})}" th:text="${r.confirmation_number}"></a></td>
+          <td th:text="${r.guest}"></td>
+          <td th:text="${r.rooms}"></td>
+          <td th:text="${#dates.format(r.check_out_date, 'dd MMM yyyy')}"></td>
+          <td><span class="badge" th:text="${r.status}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(arrivals_list)}"><td colspan="5">No arrivals today</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Departures today</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Confirmation</th><th>Guest</th><th>Rooms</th><th>Check-in</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${departures_list}">
+          <td><a th:href="@{/admin/reservations/{id}(id=${r.id})}" th:text="${r.confirmation_number}"></a></td>
+          <td th:text="${r.guest}"></td>
+          <td th:text="${r.rooms}"></td>
+          <td th:text="${#dates.format(r.check_in_date, 'dd MMM yyyy')}"></td>
+          <td><span class="badge" th:text="${r.status}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(departures_list)}"><td colspan="5">No departures today</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Rooms available now</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Room</th><th>Type</th><th>Guests</th><th>Price / night</th></tr></thead>
+      <tbody>
+        <tr th:each="rm : ${available_list}">
+          <td th:text="${rm.room_number}"></td>
+          <td th:text="${rm.category}"></td>
+          <td th:text="${rm.capacity}"></td>
+          <td th:text="${#numbers.formatDecimal(rm.price_per_night, 1, 'COMMA', 2, 'POINT')}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(available_list)}"><td colspan="4">No rooms available</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

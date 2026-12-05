@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Accountant dashboard')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: flash}"></div>
+  <h2>Accountant dashboard</h2>
+  <div class="grid">
+    <div class="card stat"><b th:text="${#numbers.formatDecimal(collected_today, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>collected today</span></div>
+    <div class="card stat"><b th:text="${#numbers.formatDecimal(collected_month, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>collected this month</span></div>
+    <div class="card stat"><b th:text="${#numbers.formatDecimal(collected_total, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>collected in total</span></div>
+    <div class="card stat"><b th:text="${unpaid_invoices}">0</b><span>invoices not fully paid</span></div>
+    <div class="card stat"><b th:text="${#numbers.formatDecimal(balance_owed, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>balance still owed</span></div>
+    <div class="card stat"><b th:text="${failed_payments}">0</b><span>failed payments</span></div>
+  </div>
+
+  <h2>Invoices with a balance</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Invoice</th><th>Booking</th><th>Guest</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr th:each="b : ${balance_list}">
+          <td th:text="${b.invoice_number}"></td>
+          <td th:text="${b.confirmation_number}"></td>
+          <td th:text="${b.guest}"></td>
+          <td th:text="${#numbers.formatDecimal(b.total_amount, 1, 'COMMA', 2, 'POINT')}"></td>
+          <td th:text="${#numbers.formatDecimal(b.paid_amount, 1, 'COMMA', 2, 'POINT')}"></td>
+          <td th:text="${#numbers.formatDecimal(b.balance_due, 1, 'COMMA', 2, 'POINT')}"></td>
+          <td><span class="badge" th:text="${b.status}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(balance_list)}"><td colspan="7">No invoices with a balance</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Latest payments</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>Invoice</th><th>Booking</th><th>Guest</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr th:each="p : ${latest_payments}">
+          <td th:text="${#temporals.format(p.paid_at, 'dd MMM yyyy HH:mm')}"></td>
+          <td th:text="${p.invoice_number}"></td>
+          <td th:text="${p.confirmation_number}"></td>
+          <td th:text="${p.guest}"></td>
+          <td th:text="${#numbers.formatDecimal(p.amount, 1, 'COMMA', 2, 'POINT')}"></td>
+          <td th:text="${p.method}"></td>
+          <td><span class="badge" th:text="${p.status}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(latest_payments)}"><td colspan="7">No payments yet</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

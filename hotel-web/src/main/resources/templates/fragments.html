@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:fragment="head(title)">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,15 +26,15 @@
 
 <!-- Administrator top bar -->
 <div th:fragment="adminNav" class="top admin">
-  <h1><a href="/admin" class="brand">Hotel Management · Admin</a></h1>
+  <h1><a href="/admin" class="brand">Hotel Management · <span th:text="${roleLabel}">Staff</span></a></h1>
   <nav>
     <a th:href="@{/admin}">Dashboard</a>
-    <a th:href="@{/admin/rooms}">Rooms</a>
-    <a th:href="@{/admin/reservations}">Reservations</a>
-    <a th:href="@{/admin/users}">Users</a>
-    <a th:href="@{/admin/payments}">Payments</a>
-    <a th:href="@{/admin/hotel}">Hotel info</a>
-    <a th:href="@{/admin/room-types}">Room types</a>
+    <a sec:authorize="hasAnyRole('ADMIN','MANAGER','RECEPTIONIST')" th:href="@{/admin/rooms}">Rooms</a>
+    <a sec:authorize="hasAnyRole('ADMIN','MANAGER','RECEPTIONIST')" th:href="@{/admin/reservations}">Reservations</a>
+    <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}">Users</a>
+    <a sec:authorize="hasAnyRole('ADMIN','MANAGER','ACCOUNTANT')" th:href="@{/admin/payments}">Payments</a>
+    <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/hotel}">Hotel info</a>
+    <a sec:authorize="hasAnyRole('ADMIN','MANAGER')" th:href="@{/admin/room-types}">Room types</a>
     <a th:href="@{/admin/account}">My account</a>
     <form th:action="@{/admin/logout}" method="post" class="inline">
       <button type="submit">Sign out</button>

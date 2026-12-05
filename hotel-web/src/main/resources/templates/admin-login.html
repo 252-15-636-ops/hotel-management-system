@@ -4,10 +4,10 @@
 <body>
 <div class="center">
   <form class="login" method="post" th:action="@{/admin-login}">
-    <h1>Administrator login</h1>
-    <p class="sub">For the hotel administrator only</p>
+    <h1>Staff login</h1>
+    <p class="sub">Administrator, manager, reception and accounts</p>
     <p class="error" th:if="${param.error}">Invalid username or password, or the account is locked.</p>
-    <p class="error" th:if="${param.wrongportal}">This account is not an administrator. Use the customer login.</p>
+    <p class="error" th:if="${param.wrongportal}">This account cannot sign in here. Customers use the customer login. Housekeeping and restaurant staff use the desktop application.</p>
     <p class="ok" th:if="${param.logout}">You have signed out.</p>
     <label for="username">Username</label>
     <input id="username" name="username" autocomplete="username" required>

@@ -7,12 +7,14 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 /** Administrator panel: dashboard, rooms, reservations, users, payments, hotel information, room types, account. */
 @Controller
@@ -24,11 +26,50 @@ public class AdminController {
         this.admin = admin;
     }
 
+    /** Role names shown in the top bar, keyed by roles.code. */
+    private static final Map<String, String> ROLE_LABELS = Map.of(
+            "ADMIN", "Administrator",
+            "MANAGER", "Manager",
+            "RECEPTIONIST", "Receptionist",
+            "ACCOUNTANT", "Accountant");
+
+    /** The signed-in staff member's role, added to every admin page for the top bar. */
+    @ModelAttribute("roleLabel")
+    public String roleLabel(@AuthenticationPrincipal UserDetails me) {
+        return ROLE_LABELS.getOrDefault(primaryRole(me), "");
+    }
+
+    /** The first staff role the user holds (each account has exactly one role). */
+    private static String primaryRole(UserDetails me) {
+        return me.getAuthorities().stream()
+                .map(a -> a.getAuthority().replaceFirst("^ROLE_", ""))
+                .filter(ROLE_LABELS::containsKey)
+                .findFirst()
+                .orElse("");
+    }
+
+    /** One dashboard per role. The administrator keeps the full overview. */
     @GetMapping("/admin")
-    public String dashboard(Model model) {
-        model.addAttribute("d", admin.dashboard());
-        model.addAttribute("recent", admin.reservations(null).stream().limit(8).toList());
-        return "admin/dashboard";
+    public String dashboard(@AuthenticationPrincipal UserDetails me, Model model) {
+        switch (primaryRole(me)) {
+            case "MANAGER" -> {
+                model.addAllAttributes(admin.managerDashboard());
+                return "admin/dashboard-manager";
+            }
+            case "RECEPTIONIST" -> {
+                model.addAllAttributes(admin.receptionDashboard());
+                return "admin/dashboard-reception";
+            }
+            case "ACCOUNTANT" -> {
+                model.addAllAttributes(admin.accountantDashboard());
+                return "admin/dashboard-accountant";
+            }
+            default -> {
+                model.addAttribute("d", admin.dashboard());
+                model.addAttribute("recent", admin.reservations(null).stream().limit(8).toList());
+                return "admin/dashboard";
+            }
+        }
     }
 
     // ---- rooms --------------------------------------------------------------------------

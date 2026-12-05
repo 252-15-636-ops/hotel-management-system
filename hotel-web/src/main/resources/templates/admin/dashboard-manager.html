@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Manager dashboard')}"></head>
+<body>
+<div th:replace="~{fragments :: adminNav}"></div>
+<main>
+  <div th:replace="~{fragments :: flash}"></div>
+  <h2>Manager dashboard</h2>
+
+  <h3>Rooms and occupancy</h3>
+  <div class="grid">
+    <div class="card stat"><b th:text="${occupancy} + '%'">0%</b><span>occupancy now</span></div>
+    <div class="card stat"><b th:text="${available_rooms}">0</b><span>available rooms</span></div>
+    <div class="card stat"><b th:text="${booked_rooms}">0</b><span>booked rooms</span></div>
+    <div class="card stat"><b th:text="${maintenance_rooms}">0</b><span>rooms in maintenance</span></div>
+  </div>
+
+  <h3>Today</h3>
+  <div class="grid">
+    <div class="card stat"><b th:text="${arrivals_today}">0</b><span>arrivals today</span></div>
+    <div class="card stat"><b th:text="${departures_today}">0</b><span>departures today</span></div>
+    <div class="card stat"><b th:text="${pending_count}">0</b><span>bookings waiting for confirmation</span></div>
+    <div class="card stat"><b th:text="${#numbers.formatDecimal(collected_today, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>collected today</span></div>
+    <div class="card stat"><b th:text="${#numbers.formatDecimal(collected_month, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>collected this month</span></div>
+  </div>
+
+  <h2>Collected this month by payment method</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Method</th><th>Amount</th></tr></thead>
+      <tbody>
+        <tr th:each="m : ${by_method}">
+          <td><span class="badge" th:text="${m.method}"></span></td>
+          <td th:text="${#numbers.formatDecimal(m.amount, 1, 'COMMA', 2, 'POINT')}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(by_method)}"><td colspan="2">No payments this month</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Bookings waiting for confirmation</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Confirmation</th><th>Guest</th><th>Rooms</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${pending_list}">
+          <td><a th:href="@{/admin/reservations/{id}(id=${r.id})}" th:text="${r.confirmation_number}"></a></td>
+          <td th:text="${r.guest}"></td>
+          <td th:text="${r.rooms}"></td>
+          <td th:text="${#dates.format(r.check_in_date, 'dd MMM yyyy')}"></td>
+          <td th:text="${#dates.format(r.check_out_date, 'dd MMM yyyy')}"></td>
+          <td><span class="badge" th:text="${r.status}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(pending_list)}"><td colspan="6">No bookings waiting</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>
