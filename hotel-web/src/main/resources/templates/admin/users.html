@@ -10,7 +10,7 @@
     <div class="actions"><a class="btn" th:href="@{/admin/users/new}">Add user</a></div>
   </div>
 
-  <form method="get" th:action="@{/admin/users}" class="card form filters" aria-label="Search users">
+  <form method="get" th:action="@{/admin/users}" class="card form filters filters-inline" aria-label="Search users">
     <div class="field">
       <label for="q">Name, username or email</label>
       <input id="q" type="search" name="q" th:value="${q}" placeholder="Search">

@@ -446,6 +446,8 @@ main:focus { outline: none; }
 
 .filters { margin-bottom: var(--s4); }
 .filters .field .btn { width: auto; align-self: flex-start; }
+.filters-inline .field:last-child { flex-direction: row; align-items: center; gap: var(--s4); }
+.filters-inline .field:last-child .hint { margin: 0; }
 .summary-row { margin-bottom: var(--s4); }
 
 /* ---------- mobile ---------- */
