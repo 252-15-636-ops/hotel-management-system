@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('Room')}"></head>
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
-<main>
+<main id="main" tabindex="-1">
   <div th:replace="~{fragments :: pageTop}"></div>
   <div class="page-head">
     <h2>Room <span th:text="${room.room_number}">101</span></h2>

@@ -365,6 +365,32 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
 .error-page { text-align: center; padding: var(--s6) var(--s4); }
 .error-page .code { font-size: 64px; font-weight: 700; color: var(--brand); line-height: 1; }
 
+/* ---------- accessibility and paging ---------- */
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  background: #fff;
+  color: var(--brand-dark);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  z-index: 20;
+}
+.skip-link:focus { left: 8px; }
+main:focus { outline: none; }
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin: var(--s3) 0 var(--s5);
+}
+.pager-links { display: flex; align-items: center; gap: var(--s2); }
+
 /* ---------- room details ---------- */
 
 .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s4) var(--s5); margin: 0; }

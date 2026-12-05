@@ -3,9 +3,9 @@
 <head th:replace="~{fragments :: head('Reservations')}"></head>
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
-<main>
+<main id="main" tabindex="-1">
   <div th:replace="~{fragments :: pageTop}"></div>
-  <h2>Reservations</h2>
+  <div class="page-head"><h2>Reservations</h2><div class="actions"><a class="btn btn-alt" th:href="@{/admin/reservations/export.csv(status=${status ?: ''})}">Export CSV</a></div></div>
   <form method="get" th:action="@{/admin/reservations}" class="card form" style="margin-bottom:12px">
     <div><label for="status">Filter by status</label>
       <select id="status" name="status">
@@ -32,6 +32,7 @@
       </tbody>
     </table>
   </div>
+<div th:replace="~{fragments :: pager(${pg})}"></div>
 <div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>

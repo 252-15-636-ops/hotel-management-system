@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('My account')}"></head>
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
-<main>
+<main id="main" tabindex="-1">
   <div th:replace="~{fragments :: pageTop}"></div>
   <h2>My account</h2>
   <p class="error" role="alert" th:if="${param.mustChange}">An administrator set your password. Choose a new password before you continue.</p>

@@ -71,6 +71,9 @@ Create the application user described in `database/README.md`.
   - `reception` / `Reception@123`: arrivals and departures today, rooms available now, rooms and reservations (read-only rooms list).
   - `accounts` / `Accounts@123`: money collected, invoices with a balance, failed payments, payments.
   - Each role's pages and what each role can do are described in [docs/WEB-ROLE-DASHBOARDS.md](docs/WEB-ROLE-DASHBOARDS.md).
+  - Administrators manage roles and users from the portal (**Roles** and **Users** pages). Every change is written to the audit log.
+
+The staff portal also has charts for money coming in, payment filters with CSV export, room detail pages with a 60-day booking calendar, and a responsive design that works on phones. Screenshots are in [docs/screenshots](docs/screenshots/).
 - **Customer login** (`/user-login`): customers create an account on the home page (**Create a customer account**) and then sign in. The customer area lets them view and search rooms, check availability, book a room, view and cancel bookings, and pay.
 
 Housekeeping and restaurant accounts, and customers, are refused on the staff login. Housekeeping and restaurant staff use the desktop application.

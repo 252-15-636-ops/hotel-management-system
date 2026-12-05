@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('Payments')}"></head>
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
-<main>
+<main id="main" tabindex="-1">
   <div th:replace="~{fragments :: pageTop}"></div>
   <div class="page-head">
     <h2>Payments</h2>
@@ -73,7 +73,8 @@
       </tbody>
     </table>
   </div>
-  <p class="note">Showing up to 500 payments. Export CSV for the full list.</p>
+  <p class="note">Up to 500 payments match on screen. Export CSV for every payment in the filter.</p>
+<div th:replace="~{fragments :: pager(${pg})}"></div>
 <div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Access denied')}"></head>
+<body>
+<main class="error-page" id="main" tabindex="-1">
+  <div class="code" aria-hidden="true">403</div>
+  <h2>You do not have access to this page</h2>
+  <p class="note">Your role does not include this part of the system. If you think you should have access, ask an administrator.</p>
+  <p class="actions" style="justify-content:center">
+    <a class="btn" th:href="@{/admin}">Go to the dashboard</a>
+    <a class="btn btn-alt" th:href="@{/}">Home page</a>
+  </p>
+</main>
+</body>
+</html>

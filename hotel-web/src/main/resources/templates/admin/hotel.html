@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('Hotel information')}"></head>
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
-<main>
+<main id="main" tabindex="-1">
   <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Hotel information</h2>
   <form class="card form" method="post" th:action="@{/admin/hotel}">

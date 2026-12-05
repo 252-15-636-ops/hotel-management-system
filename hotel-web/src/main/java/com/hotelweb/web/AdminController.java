@@ -99,8 +99,11 @@ public class AdminController {
     @GetMapping("/admin/rooms")
     public String rooms(@RequestParam(required = false) String q, @RequestParam(required = false) String status,
                         @RequestParam(required = false) String type, @RequestParam(required = false) Integer floor,
-                        @RequestParam(required = false, defaultValue = "table") String view, Model model) {
-        model.addAttribute("rooms", admin.rooms(q, blankToNull(status), blankToNull(type), floor));
+                        @RequestParam(required = false, defaultValue = "table") String view,
+                        @RequestParam(required = false) String page, Model model) {
+        Page<Map<String, Object>> pg = Page.of(admin.rooms(q, blankToNull(status), blankToNull(type), floor), page);
+        model.addAttribute("rooms", pg.getItems());
+        model.addAttribute("pg", pg);
         model.addAttribute("q", q);
         model.addAttribute("status", blankToNull(status));
         model.addAttribute("type", blankToNull(type));
@@ -194,10 +197,35 @@ public class AdminController {
     // ---- reservations ---------------------------------------------------------------------
 
     @GetMapping("/admin/reservations")
-    public String reservations(@RequestParam(required = false) String status, Model model) {
-        model.addAttribute("reservations", admin.reservations(status == null || status.isBlank() ? null : status));
-        model.addAttribute("status", status);
+    public String reservations(@RequestParam(required = false) String status,
+                               @RequestParam(required = false) String page, Model model) {
+        var all = admin.reservations(blankToNull(status));
+        Page<Map<String, Object>> pg = Page.of(all, page);
+        model.addAttribute("reservations", pg.getItems());
+        model.addAttribute("pg", pg);
+        model.addAttribute("status", blankToNull(status));
+        model.addAttribute("statuses", List.of("PENDING", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED", "NO_SHOW"));
         return "admin/reservations";
+    }
+
+    /** CSV export of the reservations with the same status filter (up to 10,000 rows). */
+    @GetMapping("/admin/reservations/export.csv")
+    public ResponseEntity<String> exportReservations(@RequestParam(required = false) String status) {
+        StringBuilder csv = new StringBuilder("﻿");
+        csv.append("Confirmation,Guest,Rooms,Check-in,Check-out,Status\r\n");
+        for (Map<String, Object> r : admin.reservations(blankToNull(status))) {
+            csv.append(csv(r.get("confirmation_number"))).append(',')
+               .append(csv(r.get("guest"))).append(',')
+               .append(csv(r.get("rooms"))).append(',')
+               .append(csv(r.get("check_in_date"))).append(',')
+               .append(csv(r.get("check_out_date"))).append(',')
+               .append(csv(r.get("status"))).append("\r\n");
+        }
+        String name = "reservations-" + (blankToNull(status) == null ? "all" : status) + ".csv";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + "\"")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(csv.toString());
     }
 
     @GetMapping("/admin/reservations/{id}")
@@ -223,8 +251,11 @@ public class AdminController {
     // ---- users ------------------------------------------------------------------------------
 
     @GetMapping("/admin/users")
-    public String users(@RequestParam(required = false) String q, @RequestParam(required = false) String role, Model model) {
-        model.addAttribute("users", admin.users(q, blankToNull(role)));
+    public String users(@RequestParam(required = false) String q, @RequestParam(required = false) String role,
+                        @RequestParam(required = false) String page, Model model) {
+        Page<Map<String, Object>> pg = Page.of(admin.users(q, blankToNull(role)), page);
+        model.addAttribute("users", pg.getItems());
+        model.addAttribute("pg", pg);
         model.addAttribute("q", q);
         model.addAttribute("role", blankToNull(role));
         model.addAttribute("roles", admin.roleOptions());
@@ -303,14 +334,17 @@ public class AdminController {
                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                            @RequestParam(required = false) String method,
                            @RequestParam(required = false) String status,
-                           @RequestParam(required = false) String q, Model model) {
+                           @RequestParam(required = false) String q,
+                           @RequestParam(required = false) String page, Model model) {
         PaymentAnalytics.Filter f = analytics.defaultFilter(from, to, validOr(method, PaymentAnalytics.METHODS),
                 validOr(status, PaymentAnalytics.STATUSES), q);
         model.addAttribute("filter", f);
         model.addAttribute("methods", PaymentAnalytics.METHODS);
         model.addAttribute("statuses", PaymentAnalytics.STATUSES);
         model.addAttribute("summary", analytics.summary(f));
-        model.addAttribute("payments", analytics.rows(f, 500));
+        Page<Map<String, Object>> pg = Page.of(analytics.rows(f, 500), page);
+        model.addAttribute("payments", pg.getItems());
+        model.addAttribute("pg", pg);
         model.addAttribute("charts", Map.of(
                 "daily", analytics.dailySeries(f),
                 "monthly", analytics.monthlySeries(f.to(), 12),

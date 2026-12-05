@@ -16,7 +16,11 @@ mysql -u root -p < 01_schema.sql
 mysql -u root -p < 02_reference_data.sql
 mysql -u root -p < 03_sample_data.sql
 mysql -u root -p < 04_web_extensions.sql
+mysql -u root -p < 05_roles_permissions.sql
+mysql -u root -p < 06_reporting_indexes.sql
 ```
+
+On a database that already exists (for example the hosted one), run only `05_roles_permissions.sql` and `06_reporting_indexes.sql`. Both can be run more than once.
 
 Or from inside the MySQL shell:
 

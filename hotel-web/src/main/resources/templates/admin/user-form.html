@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('Add user')}"></head>
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
-<main>
+<main id="main" tabindex="-1">
   <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Add user</h2>
   <form method="post" th:action="@{/admin/users/new}" class="card form" aria-describedby="user-help">

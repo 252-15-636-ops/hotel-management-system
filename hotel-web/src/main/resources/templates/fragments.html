@@ -26,6 +26,7 @@
 
 <!-- Staff sidebar (desktop) / top menu (mobile). Items are shown by permission (WEB_...). -->
 <div th:fragment="adminNav" class="top admin">
+  <a class="skip-link" href="#main">Skip to content</a>
   <h1><a href="/admin" class="brand">Hotel Management</a></h1>
   <nav aria-label="Staff menu">
     <a sec:authorize="hasAuthority('WEB_DASHBOARD')" th:href="@{/admin}" th:attr="aria-current=${currentPath == '/admin' ? 'page' : null}"><span class="icon" aria-hidden="true">&#8962;</span>Dashboard</a>
@@ -89,6 +90,16 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script th:src="@{/charts.js}"></script>
 </div>
+
+<!-- Page numbers under a list. pg = a Page (20 per page). Keeps the current filters in the links. -->
+<nav th:fragment="pager(pg)" class="pager" aria-label="Pages" th:if="${pg.total > 0}">
+  <span class="note" th:text="'Showing ' + ${pg.from} + ' to ' + ${pg.to} + ' of ' + ${pg.total}">Showing 1 to 20 of 45</span>
+  <div class="pager-links" th:if="${pg.pages > 1}">
+    <a th:if="${pg.hasPrev}" class="btn btn-alt btn-sm" rel="prev" th:href="${currentPath} + '?' + ${pageQuery} + 'page=' + ${pg.page - 1}">Previous</a>
+    <span class="note" th:text="'Page ' + ${pg.page} + ' of ' + ${pg.pages}">Page 1 of 3</span>
+    <a th:if="${pg.hasNext}" class="btn btn-alt btn-sm" rel="next" th:href="${currentPath} + '?' + ${pageQuery} + 'page=' + ${pg.page + 1}">Next</a>
+  </div>
+</nav>
 
 <!-- Footer at the bottom of every page -->
 <footer th:fragment="footer" class="site-footer">

@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('Rooms')}"></head>
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
-<main>
+<main id="main" tabindex="-1">
   <div th:replace="~{fragments :: pageTop}"></div>
   <div class="page-head">
     <h2>Rooms</h2>
@@ -91,6 +91,7 @@
     </div>
     <p class="empty" th:if="${#lists.isEmpty(rooms)}"><strong>No rooms match</strong>Try a different search or clear the filters.</p>
   </div>
+<div th:replace="~{fragments :: pager(${pg})}"></div>
 <div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>

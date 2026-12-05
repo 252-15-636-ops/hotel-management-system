@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('Users')}"></head>
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
-<main>
+<main id="main" tabindex="-1">
   <div th:replace="~{fragments :: pageTop}"></div>
   <div class="page-head">
     <h2>Users</h2>
@@ -44,6 +44,7 @@
       </tbody>
     </table>
   </div>
+<div th:replace="~{fragments :: pager(${pg})}"></div>
 <div th:replace="~{fragments :: footer}"></div>
 </main>
 </body>

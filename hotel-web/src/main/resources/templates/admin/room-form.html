@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('Add room')}"></head>
 <body>
 <div th:replace="~{fragments :: adminNav}"></div>
-<main>
+<main id="main" tabindex="-1">
   <div th:replace="~{fragments :: pageTop}"></div>
   <h2>Add new room</h2>
   <form class="card form" method="post" th:action="@{/admin/rooms/new}">
