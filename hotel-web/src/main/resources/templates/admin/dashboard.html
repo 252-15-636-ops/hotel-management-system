@@ -15,6 +15,9 @@
     <div class="card stat"><b th:text="${#numbers.formatDecimal(d.total_revenue, 1, 'COMMA', 2, 'POINT')}">0.00</b><span>total revenue</span></div>
   </div>
 
+  <h2>Money coming in</h2>
+  <div th:replace="~{fragments :: chartsBlock(${charts})}"></div>
+
   <h2>Latest reservations</h2>
   <div class="table-wrap">
     <table>

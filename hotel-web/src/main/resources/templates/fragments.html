@@ -64,6 +64,31 @@
   <p class="error" role="alert" th:if="${error}" th:text="${error}">Error</p>
 </div>
 
+<!-- Money charts. data = map with daily, monthly, methods and status series (see PaymentAnalytics). -->
+<div th:fragment="chartsBlock(data)" class="charts">
+  <div class="chart-grid">
+    <div class="card chart-card">
+      <h3>Money collected per day</h3>
+      <div class="chart-box"><canvas id="chart-daily" role="img" aria-label="Line chart: money collected per day"></canvas></div>
+    </div>
+    <div class="card chart-card">
+      <h3>Money collected per month (last 12 months)</h3>
+      <div class="chart-box"><canvas id="chart-monthly" role="img" aria-label="Bar chart: money collected per month"></canvas></div>
+    </div>
+    <div class="card chart-card">
+      <h3>Payments by method</h3>
+      <div class="chart-box"><canvas id="chart-methods" role="img" aria-label="Donut chart: payments by method"></canvas></div>
+    </div>
+    <div class="card chart-card">
+      <h3>Completed and failed payments</h3>
+      <div class="chart-box"><canvas id="chart-status" role="img" aria-label="Bar chart: completed and failed payments"></canvas></div>
+    </div>
+  </div>
+  <script th:inline="javascript">window.HMS_CHARTS = /*[[${data}]]*/ null;</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script th:src="@{/charts.js}"></script>
+</div>
+
 <!-- Footer at the bottom of every page -->
 <footer th:fragment="footer" class="site-footer">
   Hotel Management System &middot; Staff and customer portal &middot; <span th:text="${#dates.format(#dates.createNow(), 'yyyy')}">2026</span>

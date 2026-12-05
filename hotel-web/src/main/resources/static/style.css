@@ -365,6 +365,18 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
 .error-page { text-align: center; padding: var(--s6) var(--s4); }
 .error-page .code { font-size: 64px; font-weight: 700; color: var(--brand); line-height: 1; }
 
+/* ---------- charts ---------- */
+
+.chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); margin-bottom: var(--s5); }
+.chart-card h3 { margin: 0 0 var(--s3); font-size: 15px; }
+.chart-box { position: relative; height: 240px; }
+.chart-wide { grid-column: 1 / -1; }
+
+/* ---------- filters and summary ---------- */
+
+.filters { margin-bottom: var(--s4); }
+.summary-row { margin-bottom: var(--s4); }
+
 /* ---------- mobile ---------- */
 
 @media (max-width: 860px) {
@@ -388,6 +400,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
   main { padding: var(--s4); }
   .top { padding: var(--s3) var(--s4); }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart-grid { grid-template-columns: 1fr; }
   .stat b { font-size: 22px; }
   h2 { font-size: 18px; }
   .hero h2 { font-size: 22px; }

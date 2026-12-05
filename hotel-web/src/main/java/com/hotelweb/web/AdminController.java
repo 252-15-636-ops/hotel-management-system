@@ -2,6 +2,11 @@ package com.hotelweb.web;
 
 import com.hotelweb.service.AdminService;
 import com.hotelweb.service.CustomerService.BookingException;
+import com.hotelweb.service.PaymentAnalytics;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -14,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.Map;
 
 /** Administrator panel: dashboard, rooms, reservations, users, payments, hotel information, room types, account. */
@@ -21,9 +28,11 @@ import java.util.Map;
 public class AdminController {
 
     private final AdminService admin;
+    private final PaymentAnalytics analytics;
 
-    public AdminController(AdminService admin) {
+    public AdminController(AdminService admin, PaymentAnalytics analytics) {
         this.admin = admin;
+        this.analytics = analytics;
     }
 
     /** Role names shown in the top bar, keyed by roles.code. */
@@ -60,6 +69,7 @@ public class AdminController {
         switch (primaryRole(me)) {
             case "MANAGER" -> {
                 model.addAllAttributes(admin.managerDashboard());
+                model.addAttribute("charts", analytics.dashboardCharts());
                 return "admin/dashboard-manager";
             }
             case "RECEPTIONIST" -> {
@@ -68,11 +78,13 @@ public class AdminController {
             }
             case "ACCOUNTANT" -> {
                 model.addAllAttributes(admin.accountantDashboard());
+                model.addAttribute("charts", analytics.dashboardCharts());
                 return "admin/dashboard-accountant";
             }
             default -> {
                 model.addAttribute("d", admin.dashboard());
                 model.addAttribute("recent", admin.reservations(null).stream().limit(8).toList());
+                model.addAttribute("charts", analytics.dashboardCharts());
                 return "admin/dashboard";
             }
         }
@@ -206,11 +218,79 @@ public class AdminController {
 
     // ---- payments -----------------------------------------------------------------------------
 
+    /** Payment list with filters, summary, charts and CSV export. Filters: date range, method, status, search. */
     @GetMapping("/admin/payments")
-    public String payments(Model model) {
-        model.addAttribute("payments", admin.payments());
-        model.addAttribute("revenue", admin.totalRevenue());
+    public String payments(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                           @RequestParam(required = false) String method,
+                           @RequestParam(required = false) String status,
+                           @RequestParam(required = false) String q, Model model) {
+        PaymentAnalytics.Filter f = analytics.defaultFilter(from, to, validOr(method, PaymentAnalytics.METHODS),
+                validOr(status, PaymentAnalytics.STATUSES), q);
+        model.addAttribute("filter", f);
+        model.addAttribute("methods", PaymentAnalytics.METHODS);
+        model.addAttribute("statuses", PaymentAnalytics.STATUSES);
+        model.addAttribute("summary", analytics.summary(f));
+        model.addAttribute("payments", analytics.rows(f, 500));
+        model.addAttribute("charts", Map.of(
+                "daily", analytics.dailySeries(f),
+                "monthly", analytics.monthlySeries(f.to(), 12),
+                "methods", analytics.methodSeries(f),
+                "status", analytics.statusSeries(f)));
         return "admin/payments";
+    }
+
+    /** CSV export of the same filtered list (up to 10,000 rows). */
+    @GetMapping(value = "/admin/payments/export.csv")
+    public ResponseEntity<String> exportPayments(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                                 @RequestParam(required = false) String method,
+                                                 @RequestParam(required = false) String status,
+                                                 @RequestParam(required = false) String q) {
+        PaymentAnalytics.Filter f = analytics.defaultFilter(from, to, validOr(method, PaymentAnalytics.METHODS),
+                validOr(status, PaymentAnalytics.STATUSES), q);
+        StringBuilder csv = new StringBuilder("﻿");
+        csv.append("Date,Invoice,Booking,Guest,Amount,Method,Reference,Status\r\n");
+        for (Map<String, Object> p : analytics.rows(f, 10_000)) {
+            csv.append(csv(p.get("paid_at") == null ? null : ((java.time.LocalDateTime) p.get("paid_at")).format(CSV_DATE))).append(',')
+               .append(csv(p.get("invoice_number"))).append(',')
+               .append(csv(p.get("confirmation_number"))).append(',')
+               .append(csv(p.get("guest"))).append(',')
+               .append(csv(p.get("amount"))).append(',')
+               .append(csv(p.get("method"))).append(',')
+               .append(csv(p.get("reference"))).append(',')
+               .append(csv(p.get("status"))).append("\r\n");
+        }
+        String name = "payments-" + f.from() + "-to-" + f.to() + ".csv";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + "\"")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(csv.toString());
+    }
+
+    private static final java.time.format.DateTimeFormatter CSV_DATE = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    /** Returns the value if it is in the allowed list, otherwise null (no filter). */
+    private static String validOr(String value, java.util.List<String> allowed) {
+        return value != null && allowed.contains(value) ? value : null;
+    }
+
+    /**
+     * One CSV cell. Quotes values that contain separators, and prefixes cells that start with a
+     * formula character so spreadsheet programs do not run them.
+     */
+    static String csv(Object value) {
+        if (value == null) {
+            return "";
+        }
+        String s = value.toString();
+        if (!s.isEmpty() && "=+-@\t\r".indexOf(s.charAt(0)) >= 0) {
+            s = "'" + s;
+        }
+        if (s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r") || s.startsWith("'")) {
+            s = "\"" + s.replace("\"", "\"\"") + "\"";
+        }
+        return s;
     }
 
     // ---- hotel information and room types -------------------------------------------------------
